@@ -383,33 +383,6 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
  
-.patient-summary-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-}
-
-.summary-item {
-    padding-right: 10px;
-    border-right: 1px solid #e5e7eb;
-}
-
-.summary-item:last-child {
-    border-right: none;
-}
-
-.summary-label {
-    font-size: 12px;
-    color: #666;
-    margin-bottom: 5px;
-}
-
-.summary-value {
-    font-size: 14px;
-    font-weight: 800;
-    line-height: 1.45;
-}
-
 .hospital-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -660,16 +633,6 @@
         grid-template-columns: 1fr;
     }
 
-    .patient-summary-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .summary-item {
-        border-right: none;
-        border-bottom: 1px solid #e5e7eb;
-        padding-bottom: 8px;
-    }
-
     .recommend-top {
         flex-wrap: wrap;
     }
@@ -809,6 +772,8 @@ if ("serviceWorker" in navigator) {
 
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="ems-icon-library" aria-hidden="true">
+<symbol id="ems-icon-ambulance" viewBox="0 0 24 24"><path fill="currentColor" d="M9 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3h1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-1a3 3 0 0 1-6 0H9a3 3 0 0 1-6 0H2a1 1 0 0 1-1-1v-4l3-5a2 2 0 0 1 1.7-1H9Zm5 1v2h-2v2h2v2h2v-2h2V8h-2V6ZM5.5 9 3.7 12H9V9ZM6 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" fill-rule="evenodd"/></symbol>
+<symbol id="ems-icon-station" viewBox="0 0 24 24"><path fill="currentColor" d="M7 2h10v6h5v13H2V8h5Zm4 2v2H9v2h2v2h2V8h2V6h-2V4ZM5 11v3h3v-3Zm11 0v3h3v-3ZM5 16v3h3v-3Zm5 0v3h4v-3Zm6 0v3h3v-3Z" fill-rule="evenodd"/></symbol>
 <symbol id="ems-icon-fire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M13 2c1 5 6 7 7 12a8 8 0 1 1-16 1c0-3 2-5 4-7 0 3 1 4 2 4 2-2 3-6 3-10Z"/><path fill="#fff" stroke="none" d="M12 13c1 3 4 4 4 6a4 4 0 0 1-8 0c0-2 2-3 4-6Z"/></symbol>
 <symbol id="ems-icon-bone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M17.4 2.7a3 3 0 0 1 3.9 4.5 3 3 0 0 1-3.4 4.3l-6 6a3 3 0 0 1-4.3 3.4 3 3 0 0 1-4.5-3.9 3 3 0 0 1 3.7-4.3l6-6a3 3 0 0 1 4.6-4Z"/></symbol>
 <symbol id="ems-icon-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 21S2 15 2 8.7A5.2 5.2 0 0 1 12 6a5.2 5.2 0 0 1 10 2.7C22 15 12 21 12 21Z"/><path stroke="var(--icon-cutout,#fff)" d="M5 12h4l2-4 2 7 2-3h4"/></symbol>
@@ -884,8 +849,8 @@ if ("serviceWorker" in navigator) {
         <button type="button" class="refresh" onclick="refreshLocation()" aria-label="위치 갱신"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-refresh"></use></svg> 갱신</button>
     </div>
     <div class="mode-switch" role="group" aria-label="병원 검색 기준 위치">
-        <button type="button" id="emsModeButton" aria-pressed="true">🚑 구급대원</button>
-        <button type="button" id="hwaseongModeButton" aria-pressed="false">🏢 화성소방대</button>
+        <button type="button" id="emsModeButton" aria-pressed="true"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-ambulance"></use></svg> 구급대원</button>
+        <button type="button" id="hwaseongModeButton" aria-pressed="false"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-station"></use></svg> 화성소방대</button>
     </div>
 </div>
 
@@ -1094,7 +1059,7 @@ if ("serviceWorker" in navigator) {
         class="patient-evaluate-btn"
         onclick="evaluatePatient()"
     >
-        🚑 환자 상태 입력 완료
+        완료
     </button>
 
 </div>
@@ -1106,65 +1071,12 @@ if ("serviceWorker" in navigator) {
 
   <summary class="title">입력된 환자 정보 요약</summary>
 
-    <div class="patient-summary-grid">
-
-        <div class="summary-item">
-
-            <div class="summary-label">
-                🔥 주요 증상
-            </div>
-
-            <div class="summary-value" id="summarySymptom">
-                미선택
-            </div>
-
-        </div>
-
-
-        <div class="summary-item">
-
-            <div class="summary-label">
-                👤 의식 상태
-            </div>
-
-            <div
-    class="summary-value"
-    id="summaryConsciousness"
->
-    미입력
-</div>
-
-        </div>
-
-
-        <div class="summary-item">
-
-            <div class="summary-label">
-                ❤️ 바이탈 요약
-            </div>
-
-   <div
-    class="summary-value"
-    id="summaryVitals"
->
-    미입력
-</div>         
-        </div>
-
-
-        <div class="summary-item">
-
-            <div class="summary-label">
-                📍 현재 위치
-            </div>
-
-            <div class="summary-value" id="summaryLocation">
-                GPS 확인 중
-            </div>
-
-        </div>
-
-    </div>
+    <dl class="patient-summary-list">
+        <div><dt>주요 증상</dt><dd id="summarySymptom">미선택</dd></div>
+        <div id="summaryProfileRow" hidden><dt>나이·성별</dt><dd id="summaryProfile"></dd></div>
+        <div><dt>의식 상태</dt><dd id="summaryConsciousness">미입력</dd></div>
+        <div><dt>바이탈</dt><dd id="summaryVitals">미입력</dd></div>
+    </dl>
 
 </details>
     
@@ -1426,21 +1338,6 @@ function getLocation() {
                 " / 경도 "
                 +
                 userLongitude.toFixed(5);
-const summaryLocation =
-    document.getElementById(
-        "summaryLocation"
-    );
-
-if (summaryLocation) {
-
-    summaryLocation.innerText =
-        userLatitude.toFixed(5)
-        +
-        ", "
-        +
-        userLongitude.toFixed(5);
-
-}
             loadNearbyHospitals();
 
         },
@@ -2290,47 +2187,19 @@ riskStatus.innerHTML =
     }
 
 
-    /* 아래 입력 요약에도 반영 */
-    const consciousnessSummary =
-        document.getElementById(
-            "summaryConsciousness"
-        );
-
-    const vitalSummary =
-        document.getElementById(
-            "summaryVitals"
-        );
-
-
-    if (consciousnessSummary) {
-
-        consciousnessSummary.innerText =
-            consciousness;
-
-    }
-
-
-    if (vitalSummary) {
-
-        vitalSummary.innerHTML =
-    "BP "
-    + sbp
-    + "/"
-    + dbp
-    + " | HR "
-    + hr
-    + "<br>"
-    + "SpO₂ "
-    + spo2
-    + "% | RR "
-    + rr
-    + "<br>"
-    + "체온 "
-    + temperature
-    + "°C | O₂ "
-    + (supplementalOxygen === "yes" ? "투여" : "미투여");
-
-    }
+    const profile = [age ? age + "세" : "", sex].filter(Boolean).join(" · ");
+    document.getElementById("summaryProfile").textContent = profile;
+    document.getElementById("summaryProfileRow").hidden = !profile;
+    document.getElementById("summaryConsciousness").textContent = consciousness;
+    document.getElementById("summaryVitals").textContent = [
+        `혈압 ${sbp}/${dbp} mmHg`,
+        `심박수 ${hr}회/분`,
+        `산소포화도 ${spo2}%`,
+        `호흡수 ${rr}회/분`,
+        temperature && `체온 ${temperature}°C`,
+        supplementalOxygen && `산소 ${supplementalOxygen === "yes" ? "투여" : "미투여"}`
+    ].filter(Boolean).join(" · ");
+    document.querySelector(".patient-review").open = true;
 
 }    
 async function selectSymptom(
@@ -3659,16 +3528,6 @@ document.getElementById("hwaseongModeButton")
         document.getElementById("locationDetail")
             .innerText =
             "위도 37.21622 / 경도 127.07119";
-
-        const summaryLocation =
-            document.getElementById("summaryLocation");
-
-        if (summaryLocation) {
-
-            summaryLocation.innerText =
-                "37.21622, 127.07119";
-
-        }
 
         document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "true");
         document.getElementById("emsModeButton").setAttribute("aria-pressed", "false");
