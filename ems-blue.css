@@ -409,5 +409,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .mode-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .mode-switch .ems-icon { width: 20px; height: 20px; }
 
-#transportRefusalButton span { font-size: 21px; line-height: 1; }
+#transportRefusalButton { align-content: center; gap: 2px; padding: 2px 0; color: #174f7c; }
+#transportRefusalButton span { line-height: 1.1; }
+#transportRefusalButton small { color: var(--ems-ink); font-size: 9px; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 #transportRefusalDialog p { margin-bottom: 12px; }
