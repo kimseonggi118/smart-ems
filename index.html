@@ -1833,27 +1833,16 @@ hpid: hpid,
             });
 
 
-        console.log(
-    "주변 실제 병원:",
-    hospitals
-);
-
-if (selectedSymptom) {
-    await selectSymptom(
-        selectedSymptom,
-        document.querySelector(".symptom.active")
-    );
-}
-
-} catch (error) {
+    } catch (error) {
         if (request.signal.aborted) return;
-        console.error(
-            "병원 데이터 불러오기 실패:",
-            error
-        );
-
+        console.error("병원 데이터 불러오기 실패:", error);
     }
 
+    if (nearbyRequest !== request) return;
+    nearbyRequest = null;
+    if (selectedSymptom) {
+        await selectSymptom(selectedSymptom, document.querySelector(".symptom.active"));
+    }
 }
 
 
@@ -2384,10 +2373,11 @@ if (button) {
         ? getHospitalCapabilities(lat, lon, symptom)
         : null;
 
-    if (request && capabilityRequests.get(JSON.stringify([lat, lon, symptom]))?.expires === Infinity) {
-        if (nearby.length) {
+    const fetchingDetails = capabilityRequests.get(JSON.stringify([lat, lon, symptom]))?.expires === Infinity;
+    if (fetchingDetails || (nearbyRequest && !nearby.length)) {
+        if (currentHospitalTab === "near" && nearby.length) {
             showHospitals(nearby, symptom, true);
-            setHospitalLoadingStatus("가까운 병원을 먼저 표시합니다. 추천 순위와 이동시간을 확인 중입니다.");
+            setHospitalLoadingStatus("가까운 병원의 이동시간과 수용 가능성을 확인 중입니다.");
         } else {
             document.getElementById("hospitalList").replaceChildren();
             setHospitalLoadingStatus("주변 병원과 추천 정보를 확인 중입니다.");
@@ -2398,6 +2388,7 @@ if (button) {
     if (selectedSymptom !== symptom || lat !== userLatitude || lon !== userLongitude) return;
 
     const currentNearby = nearbyHospitalPosition === position ? hospitals : [];
+    if (nearbyRequest && !currentNearby.length) return;
     if (!details || !Object.keys(details).length) {
         showHospitals(currentNearby, symptom, true);
         setHospitalLoadingStatus(currentNearby.length
