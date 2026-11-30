@@ -1,3 +1,5 @@
+import { loadDesignatedBurnBeds } from "./burn-beds.mjs";
+
 const directoryEndpoint = "https://apis.data.go.kr/B552657/HsptlAsembySearchService/getHsptlMdcncListInfoInqire";
 const routeEndpoint = "https://apis.openapi.sk.com/tmap/routes?version=1";
 
@@ -10,6 +12,11 @@ export async function handleHospitalSearch(request, env, headers, url) {
     if (!success) return json({}, 429);
 
     try {
+        if (url.pathname === "/burn-bed-availability") {
+            const result = await loadDesignatedBurnBeds(env);
+            return json(result, result.error ? 502 : 200);
+        }
+
         if (url.pathname === "/hospital-search") {
             const name = url.searchParams.get("name")?.trim();
             const page = Number(url.searchParams.get("page") ?? "1");
