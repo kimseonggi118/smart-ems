@@ -1035,6 +1035,11 @@ if ("serviceWorker" in navigator) {
         </div>
 
         <div class="vital-field">
+            <label for="bloodGlucose">BST (mg/dL)</label>
+            <input type="number" id="bloodGlucose" inputmode="numeric" min="0" placeholder="예: 100">
+        </div>
+
+        <div class="vital-field">
             <label>RR /min</label>
             <input
                 type="number"
@@ -2206,16 +2211,16 @@ riskStatus.innerHTML =
     }
 
 
+    const bloodGlucose = document.getElementById("bloodGlucose").value;
     document.getElementById("patientSummaryLine").textContent = [
         sex,
         age && age + "세",
-        "의식" + consciousness,
-        sbp + "/" + dbp,
-        hr,
-        spo2 + "%",
-        rr,
-        temperature
-    ].filter(Boolean).join(" ");
+        "의식 " + consciousness,
+        "BP " + sbp + "/" + dbp,
+        "HR " + hr,
+        "SpO₂ " + spo2 + "%",
+        bloodGlucose && "BST " + bloodGlucose
+    ].filter(Boolean).join(" / ");
     document.querySelector(".patient-review").open = true;
 
 }    

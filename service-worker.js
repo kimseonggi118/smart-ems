@@ -1,4 +1,4 @@
-const CACHE_NAME = "smart-ems-v31";
+const CACHE_NAME = "smart-ems-v32";
 
 const APP_FILES = [
     "./",
