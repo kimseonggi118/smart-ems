@@ -790,6 +790,7 @@
 }
 
     </style>
+    <link rel="stylesheet" href="./ems-blue.css">
 </head>
 
 <script>
@@ -809,9 +810,10 @@ if ("serviceWorker" in navigator) {
 <body>
 
 <main id="entryPanel" class="entry-panel">
-    <header>
-        <h1>삼성전자 자체소방대</h1>
-        <p>스마트 구급 이송 지원 시스템</p>
+    <header class="ems-hero">
+        <span class="ems-wordmark">SAMSUNG · 삼성전자 자체소방대</span>
+        <h1>스마트 구급 이송 시스템</h1>
+        <p>Smart EMS Transport System</p>
     </header>
     <section id="loginScreen" class="card" aria-labelledby="loginHeading">
         <h2 id="loginHeading">로그인</h2>
@@ -827,127 +829,46 @@ if ("serviceWorker" in navigator) {
             <button type="submit" class="refresh" id="loginButton" disabled>로그인</button>
         </form>
         <p class="entry-status" id="loginStatus" role="status"></p>
+        <p class="login-hero-note">삼성전자 자체소방대 구성원용 업무 시스템입니다.</p>
     </section>
     <section id="workplaceScreen" class="card" aria-labelledby="workplaceHeading" hidden>
+        <ol class="workplace-progress" aria-label="이용 단계">
+            <li>✓ 로그인</li>
+            <li aria-current="step">사업장 선택</li>
+            <li>시스템 이용</li>
+        </ol>
         <h2 id="workplaceHeading" tabindex="-1">사업장 선택</h2>
-        <button type="button" class="refresh" id="selectHwaseong">화성 사업장</button>
+        <div class="workplace-option">
+            <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
+            <span class="workplace-check" aria-label="선택됨">✓</span>
+        </div>
+        <button type="button" class="refresh" id="selectHwaseong">선택 완료</button>
     </section>
 </main>
 
 <div id="emsApp" hidden>
-<header>
-
-    <h1>
-        🚑 삼성전자 자체소방대
-    </h1>
-
-    <p>
-        스마트 구급 이송 지원 시스템
-    </p>
-    <p>화성 사업장</p>
-
+<header class="ems-bar">
+    <span class="ems-wordmark">SAMSUNG</span>
+    <div>
+        <h1>스마트 구급 이송 시스템</h1>
+        <p>Smart EMS Transport System</p>
+    </div>
 </header>
 
-
-<!-- 현재 위치 -->
-
-<div class="card">
-
+<div class="card location-shell">
     <div class="location">
-
-        <div style="font-size:25px;">
-            📍
-        </div>
-
+        <div aria-hidden="true" style="font-size:23px;">📍</div>
         <div class="location-info">
-
-            <div
-                id="locationStatus"
-                class="location-status">
-
-                위치 확인 대기
-
-            </div>
-
-            <div
-                id="locationDetail"
-                class="location-detail">
-
-                현재 위치를 확인합니다.
-
-            </div>
-
+            <div id="locationStatus" class="location-status">위치 확인 대기</div>
+            <div id="locationDetail" class="location-detail">현재 위치를 확인합니다.</div>
         </div>
-
-<button
-    class="refresh"
-    onclick="refreshLocation()">
-
-    위치 갱신
-
-</button>
-
-<div style="position: relative; display: inline-block;">
-
-    <button
-        type="button"
-        class="refresh"
-        id="userModeButton">
-        👤 사용자
-    </button>
-
-    <div
-        id="userModeMenu"
-        style="
-            display: none;
-            position: absolute;
-            right: 0;
-            top: 100%;
-            margin-top: 6px;
-            background: white;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            min-width: 160px;
-            z-index: 9999;
-            overflow: hidden;
-        ">
-
-        <button
-            type="button"
-            id="emsModeButton"
-            style="
-                display: block;
-                width: 100%;
-                padding: 12px;
-                border: 0;
-                background: white;
-                text-align: left;
-                cursor: pointer;
-            ">
-            🚑 구급대원
-        </button>
-
-        <button
-            type="button"
-            id="hwaseongModeButton"
-            style="
-                display: block;
-                width: 100%;
-                padding: 12px;
-                border: 0;
-                background: white;
-                text-align: left;
-                cursor: pointer;
-            ">
-            🏢 화성소방대
-        </button>
-
+        <button type="button" class="refresh" onclick="refreshLocation()">↻ 위치 갱신</button>
     </div>
-
+    <div class="mode-switch" role="group" aria-label="병원 검색 기준 위치">
+        <button type="button" id="emsModeButton" aria-pressed="true">🚑 구급대원</button>
+        <button type="button" id="hwaseongModeButton" aria-pressed="false">🏢 화성소방대</button>
     </div>
-
 </div>
-
 
 <!-- 증상 선택 -->
 
@@ -1229,6 +1150,8 @@ if ("serviceWorker" in navigator) {
 <!-- 실제 병원 목록 -->
 <!-- 추천 병원 / 가까운 병원 -->
 
+<section class="hospital-results" aria-labelledby="resultsHeading">
+<h2 id="resultsHeading">병원 검색 결과</h2>
 <div class="hospital-tabs">
 
     <button
@@ -1326,6 +1249,7 @@ if ("serviceWorker" in navigator) {
     </div>
 
 </div>
+</section>
 <div class="warning">
 
     ⚠️ 이 시스템은 구급 이송 판단을
@@ -3289,7 +3213,6 @@ ${
 
     <div
         class="box-title"
-        style="color:#d72626;"
     >
         예상 이동시간
     </div>
@@ -3749,21 +3672,6 @@ hospitalSearchNext.addEventListener("click", () => searchHospitals(hospitalSearc
    시작
 ============================== */
 
-document.getElementById("userModeButton")
-    .addEventListener("click", function() {
-
-        const menu =
-            document.getElementById("userModeMenu");
-
-        if (menu.style.display === "none") {
-            menu.style.display = "block";
-        } else {
-            menu.style.display = "none";
-        }
-
-    });
-
-
 document.getElementById("hwaseongModeButton")
     .addEventListener("click", function() {
 
@@ -3792,8 +3700,8 @@ document.getElementById("hwaseongModeButton")
 
         }
 
-        document.getElementById("userModeMenu")
-            .style.display = "none";
+        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "true");
+        document.getElementById("emsModeButton").setAttribute("aria-pressed", "false");
 
         loadNearbyHospitals();
 
@@ -3806,8 +3714,8 @@ document.getElementById("emsModeButton")
         // 구급대원 GPS 모드 저장
         currentLocationMode = "ems";
 
-        document.getElementById("userModeMenu")
-            .style.display = "none";
+        document.getElementById("emsModeButton").setAttribute("aria-pressed", "true");
+        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "false");
 
         getLocation();
 

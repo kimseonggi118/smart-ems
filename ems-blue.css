@@ -1,0 +1,174 @@
+:root {
+    --ems-navy: #0b2348;
+    --ems-blue: #1356a3;
+    --ems-ink: #102743;
+    --ems-line: #d6e1f0;
+    --ems-soft: #edf3fd;
+}
+
+body {
+    padding: 0 12px 24px;
+    background: #e9f0fb;
+    color: var(--ems-ink);
+}
+
+#emsApp { max-width: 960px; margin: 0 auto; }
+.entry-panel { width: min(100%, 610px); margin: clamp(12px, 5vh, 54px) auto 0; }
+
+.ems-hero, .ems-bar {
+    background: #0b2348;
+    color: white;
+    text-align: left;
+    border-radius: 0 0 22px 22px;
+    padding: 18px 20px;
+}
+
+.ems-hero {
+    position: relative;
+    isolation: isolate;
+    min-height: 232px;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    overflow: hidden;
+    margin: 0;
+    padding: 24px;
+    border-radius: 20px 20px 0 0;
+    background: linear-gradient(90deg, #071d3de8, #08264d73), url("./icons/ems-login-hero.webp") center right / cover, #0b2348;
+}
+
+.ems-wordmark {
+    color: #c4ddff;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .05em;
+}
+
+.ems-hero .ems-wordmark { position: absolute; top: 24px; left: 24px; }
+.ems-bar h1, .ems-hero h1 { font-size: clamp(20px, 4.6vw, 31px); letter-spacing: -.04em; line-height: 1.2; }
+.ems-bar p, .ems-hero p { font-size: clamp(12px, 2.7vw, 15px); color: #d0e4ff; opacity: 1; }
+.ems-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ems-bar .ems-wordmark { white-space: nowrap; }
+
+.entry-panel .card {
+    padding: clamp(18px, 4vw, 32px);
+    border: 1px solid var(--ems-line);
+    border-radius: 0 0 20px 20px;
+    box-shadow: 0 12px 32px #17335a17;
+}
+.entry-panel h2 { font-size: 21px; letter-spacing: -.03em; }
+.entry-panel input { background: #f4f7fc; border-color: #c6d6ec; }
+#loginHint { color: #4d627f; font-size: 13px; line-height: 1.5; }
+#loginButton { margin-top: 5px; }
+.entry-panel .refresh, .patient-evaluate-btn, .call {
+    background: linear-gradient(#185fae, #0a3d7b);
+    color: #fff;
+}
+.workplace-progress {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 22px;
+    list-style: none;
+    background: #e9f0fc;
+    border-radius: 40px;
+    color: #405570;
+    font-size: 13px;
+    text-align: center;
+}
+.workplace-progress li { padding: 9px 4px; }
+.workplace-progress [aria-current="step"] { border-radius: 40px; background: var(--ems-blue); color: #fff; font-weight: 800; }
+.workplace-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+    border: 1px solid var(--ems-blue);
+    border-radius: 12px;
+    background: #eaf2ff;
+}
+.workplace-option strong, .workplace-option small { display: block; }
+.workplace-option small { margin-top: 3px; color: #435e82; }
+.workplace-check { color: var(--ems-blue); font-weight: 900; }
+
+#emsApp .card, .patient-summary-card, .recommend-card, .hospital-results {
+    background: #fff;
+    border: 1px solid var(--ems-line);
+    border-radius: 15px;
+    box-shadow: 0 2px 7px #224f8610;
+}
+.location-shell { margin-bottom: 12px; }
+.location { padding: 11px; background: var(--ems-soft); border-radius: 12px; }
+.location-info { min-width: 0; }
+.location-status { font-size: 15px; }
+.location .refresh { background: #fff; color: #104983; border: 1px solid #c8d9ef; }
+.mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    margin-top: 10px;
+    border: 1px solid var(--ems-line);
+    border-radius: 30px;
+    background: #edf3fb;
+}
+.mode-switch button { border: 0; border-radius: 30px; background: transparent; color: var(--ems-ink); padding: 8px 5px; font-weight: 800; }
+.mode-switch [aria-pressed="true"] { background: var(--ems-blue); color: white; }
+.refresh, .button, .mode-switch button, .hospital-tab { min-height: 44px; }
+button:not(:disabled), a[href] { cursor: pointer; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #2269bd; outline-offset: 2px; }
+.title { color: var(--ems-navy); letter-spacing: -.025em; }
+.symptom { background: #eff4fd; color: #173b68; padding: 9px 2px; border-radius: 10px; line-height: 1.28; }
+.symptom.active { background: #124f99; color: #fff; border: 1px solid #124f99; }
+.symptom-icon { font-size: clamp(18px, 4vw, 25px); margin-bottom: 6px; }
+.hospital-results { padding: 13px; }
+.hospital-results h2 { font-size: 18px; margin-bottom: 11px; }
+.hospital-tabs { gap: 3px; border-radius: 22px; background: var(--ems-soft); padding: 3px; }
+.hospital-tab, .hospital-tab:first-child, .hospital-tab:last-child { background: transparent; border: 0; border-radius: 22px; padding: 6px 2px; color: var(--ems-ink); }
+.hospital-tab.active { background: #0f4d95; color: white; }
+.recommend-name { font-size: clamp(16px, 3.2vw, 21px); color: var(--ems-navy); }
+.recommend-main { min-width: 0; }
+.rank-badge, .rank-badge.rank-2, .rank-badge.rank-3 {
+    min-width: 34px; height: 38px; background: #e6edf8; color: #183e72; font-size: 17px;
+}
+.rank-badge:not(.rank-2, .rank-3) { background: #104e97; color: white; }
+.recommend-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.recommend-body .arrival-box { grid-column: 1; grid-row: 1; background: #eff5ff; border-color: #d6e3f4; }
+.recommend-body .accept-box { grid-column: 2; grid-row: 1; }
+.recommend-body .reason-box, .recommend-body .recommend-actions { grid-column: 1 / -1; }
+.reason-box { background: #edf3fd; border-color: #d6e3f4; }
+.reason-box .box-title, .arrival-box .box-title { color: #174880; }
+.recommend-body .recommend-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr)); }
+.recommend-actions .button { min-width: 0; }
+.map { background: white; color: #104983; border: 1px solid #104983; }
+.detail-btn { color: #284264; }
+@media (max-width: 480px) {
+    body { padding-inline: 8px; }
+    .ems-bar { padding-inline: 12px; }
+    .ems-bar .ems-wordmark { font-size: 10px; }
+    .symptom-grid { gap: 4px; }
+    .symptom, .hospital-tab { font-size: 12px; }
+    .recommend-top { flex-wrap: nowrap; }
+    .recommend-score { padding-inline: 5px; font-size: 12px; }
+}
+
+.ems-hero::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 12px;
+    background: #e9f5ff;
+    clip-path: polygon(34% 0, 66% 0, 66% 34%, 100% 34%, 100% 66%, 66% 66%, 66% 100%, 34% 100%, 34% 66%, 0 66%, 0 34%, 34% 34%);
+}
+
+.login-hero-note {
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: #eaf3ff;
+    color: #20446e;
+    font-size: 13px;
+    line-height: 1.5;
+}
