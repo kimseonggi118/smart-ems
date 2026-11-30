@@ -355,3 +355,72 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     .has-hospital-photo .hospital-metrics { grid-column: 1 / -1; }
     .hospital-result-card .hospital-photo { grid-row: 1; min-height: 62px; }
 }
+
+.ems-icon-library { position: absolute; pointer-events: none; }
+.ems-icon { display: inline-block; width: 1.25em; height: 1.25em; flex: 0 0 auto; vertical-align: middle; }
+.ems-bar .ems-header-brand { display: grid; gap: 4px; text-align: left; justify-self: start; }
+.ems-header-brand time { font-size: clamp(12px, 3vw, 17px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.ems-settings-button {
+    display: grid;
+    place-items: center;
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: white;
+    font-size: 20px;
+}
+.ems-settings-button:hover { background: #ffffff20; }
+.symptom .symptom-icon { display: block; width: clamp(23px, 6vw, 35px); height: clamp(23px, 6vw, 35px); color: #145499; }
+.symptom .symptom-icon.fire { color: #e84e22; }
+.symptom.active .symptom-icon { color: white; --icon-cutout: #124f99; }
+.symptom.active .symptom-icon.fire { color: #ffbd8c; }
+.vital-prompt { padding: 8px 10px; gap: 12px; min-height: 52px; text-align: left; }
+.vital-prompt span { font-size: 13px; line-height: 1.35; color: #203d62; }
+.vital-prompt .ecg-icon { width: 36px; height: 30px; color: #216cbc; }
+.button .ems-icon { margin-inline-end: 3px; }
+.hospital-result-card .rank-badge { min-width: 40px; font-size: 12px; white-space: nowrap; }
+.has-hospital-photo .rank-badge { min-width: 46px; height: 29px; padding-inline: 3px; }
+.ems-bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ems-bottom-nav button {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #20528c;
+    font-size: 11px;
+    font-weight: 700;
+}
+.ems-bottom-nav button .ems-icon { width: 21px; height: 21px; }
+.ems-dialog {
+    width: min(92vw, 400px);
+    margin: auto;
+    padding: 22px;
+    border: 1px solid var(--ems-line);
+    border-radius: 16px;
+    color: var(--ems-ink);
+    background: white;
+}
+.ems-dialog::backdrop { background: #071b37a8; }
+.ems-dialog h2 { font-size: 20px; margin-bottom: 12px; }
+.ems-dialog p { font-size: 14px; line-height: 1.5; }
+.ems-dialog-options, .medical-slots { display: grid; gap: 8px; margin: 12px 0; }
+.medical-slots { list-style: none; }
+.medical-slots li { display: grid; gap: 3px; padding: 10px 12px; background: var(--ems-soft); border-radius: 9px; }
+.medical-slots span { color: #466289; font-size: 13px; }
+.ems-dialog-close { width: 100%; min-height: 42px; border: 1px solid var(--ems-line); border-radius: 8px; color: var(--ems-ink); background: white; }
+.location-shell .location {
+    padding: 8px 10px;
+    gap: 9px;
+    background: linear-gradient(105deg, #e9eefb, #dce6f8);
+    border: 1px solid #d0dcf1;
+}
+.location-pin { position: relative; display: grid; place-items: center; width: 31px; height: 37px; color: #2367bb; }
+.location-pin::before { content: ""; position: absolute; bottom: 0; width: 23px; height: 6px; border-radius: 50%; background: #b9cdeb; }
+.location-pin .ems-icon { z-index: 1; width: 30px; height: 34px; }
+.location-shell .location .refresh { border-radius: 24px; white-space: nowrap; }
+.location-shell .location .refresh .ems-icon { margin-inline-end: 2px; }
