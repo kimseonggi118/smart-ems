@@ -1,3 +1,7 @@
+const mouHospitalsByAccount = new Map([
+    ["sg0118.kim", ["아주대학교병원", "한림대학교동탄성심병원"]]
+]);
+
 const encoder = new TextEncoder();
 
 async function matchesCredentials(env, username, password) {
@@ -63,6 +67,9 @@ export default {
         if (!(await matchesCredentials(env, username, input.password))) {
             return json({}, 401);
         }
-        return json({ authenticated: true }, 200);
+        return json({
+            authenticated: true,
+            mouHospitalNames: mouHospitalsByAccount.get(username) ?? []
+        }, 200);
     }
 };
