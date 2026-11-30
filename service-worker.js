@@ -1,4 +1,4 @@
-const CACHE_NAME = "smart-ems-v1";
+const CACHE_NAME = "smart-ems-v2";
 
 const APP_FILES = [
     "./",
@@ -58,7 +58,7 @@ self.addEventListener("activate", function(event) {
 
 self.addEventListener("fetch", function(event) {
 
-    if (event.request.method !== "GET") {
+    if (event.request.method !== "GET" || event.request.cache === "no-store") {
         return;
     }
 

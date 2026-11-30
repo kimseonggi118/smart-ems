@@ -15,6 +15,7 @@
 <meta name="theme-color" content="#0c2340">
 
     <title>스마트 구급 이송 시스템</title>
+    <meta name="ems-login-url" content="https://smart-ems-auth.tjdrl118.workers.dev/login">
 
     <style>
 
@@ -67,6 +68,63 @@
             font-size: 16px;
             font-weight: bold;
             margin-bottom: 12px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .entry-panel {
+            width: min(100%, 440px);
+            margin: clamp(32px, 12vh, 120px) auto;
+        }
+
+        .entry-panel .card {
+            padding: 24px;
+        }
+
+        .entry-panel h2 {
+            color: #0c2340;
+            font-size: 21px;
+            margin-bottom: 16px;
+        }
+
+        .entry-panel form {
+            display: grid;
+            gap: 10px;
+        }
+
+        .entry-panel label {
+            color: #0c2340;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .entry-panel input {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px;
+            border: 1px solid #8796a9;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .entry-panel button {
+            width: 100%;
+            min-height: 48px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .entry-status {
+            color: #475569;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-top: 12px;
+        }
+
+        .entry-status:empty {
+            display: none;
         }
 
         /* 위치 */
@@ -693,6 +751,33 @@ if ("serviceWorker" in navigator) {
 
 <body>
 
+<main id="entryPanel" class="entry-panel">
+    <header>
+        <h1>삼성전자 자체소방대</h1>
+        <p>스마트 구급 이송 지원 시스템</p>
+    </header>
+    <section id="loginScreen" class="card" aria-labelledby="loginHeading">
+        <h2 id="loginHeading">로그인</h2>
+        <form id="loginForm" method="post">
+            <label for="loginUsername">회사 이메일 아이디</label>
+            <input id="loginUsername" name="username" autocomplete="username"
+                   autocapitalize="none" spellcheck="false" required maxlength="128"
+                   aria-describedby="loginHint">
+            <span id="loginHint">회사 이메일에서 @ 앞부분을 입력해 주세요.</span>
+            <label for="loginPassword">비밀번호</label>
+            <input id="loginPassword" name="password" type="password"
+                   autocomplete="current-password" required maxlength="128">
+            <button type="submit" class="refresh" id="loginButton" disabled>로그인</button>
+        </form>
+        <p class="entry-status" id="loginStatus" role="status"></p>
+    </section>
+    <section id="workplaceScreen" class="card" aria-labelledby="workplaceHeading" hidden>
+        <h2 id="workplaceHeading" tabindex="-1">사업장 선택</h2>
+        <button type="button" class="refresh" id="selectHwaseong">화성 사업장</button>
+    </section>
+</main>
+
+<div id="emsApp" hidden>
 <header>
 
     <h1>
@@ -702,6 +787,7 @@ if ("serviceWorker" in navigator) {
     <p>
         스마트 구급 이송 지원 시스템
     </p>
+    <p>화성 사업장</p>
 
 </header>
 
@@ -1126,6 +1212,7 @@ if ("serviceWorker" in navigator) {
 
 </div>
 
+</div>
 
 <script>
 
@@ -3433,12 +3520,67 @@ document.getElementById("emsModeButton")
 
     });
     
-window.onload =
-    function() {
+const loginScreen = document.getElementById("loginScreen");
+const loginButton = document.getElementById("loginButton");
+const loginStatus = document.getElementById("loginStatus");
+const workplaceScreen = document.getElementById("workplaceScreen");
+const emsApp = document.getElementById("emsApp");
+const loginUrl = document.querySelector('meta[name="ems-login-url"]').content;
+const loginForm = document.getElementById("loginForm");
 
-        getLocation();
+loginForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+    if (loginButton.disabled) {
+        return;
+    }
 
-    };
+    loginButton.disabled = true;
+    loginStatus.textContent = "로그인하는 중입니다.";
+    const passwordInput = document.getElementById("loginPassword");
+
+    try {
+        const response = await fetch(loginUrl, {
+            method: "POST",
+            cache: "no-store",
+            redirect: "error",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                username: document.getElementById("loginUsername").value,
+                password: passwordInput.value
+            })
+        });
+
+        if (response.ok && (await response.json()).authenticated === true) {
+            loginScreen.hidden = true;
+            workplaceScreen.hidden = false;
+            document.getElementById("workplaceHeading").focus();
+        } else if (response.status === 401 || response.status === 400) {
+            loginStatus.textContent = "아이디와 비밀번호를 확인해 주세요.";
+        } else if (response.status === 429) {
+            loginStatus.textContent = "로그인 시도가 많습니다. 잠시 후 다시 시도해 주세요.";
+        } else {
+            throw new Error("Login failed");
+        }
+    } catch {
+        loginStatus.textContent = "로그인 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+    } finally {
+        passwordInput.value = "";
+        loginButton.disabled = false;
+    }
+});
+
+loginButton.disabled = !loginUrl;
+
+document.getElementById("selectHwaseong").addEventListener("click", function() {
+    if (workplaceScreen.hidden) {
+        return;
+    }
+
+    document.getElementById("entryPanel").hidden = true;
+    emsApp.hidden = false;
+    document.getElementById("hwaseongModeButton").click();
+});
+
 
 </script>
 
