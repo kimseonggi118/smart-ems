@@ -411,5 +411,4 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 #transportRefusalButton { align-content: center; gap: 2px; padding: 2px 0; color: #174f7c; }
 #transportRefusalButton span { line-height: 1.1; }
-#transportRefusalButton small { color: var(--ems-ink); font-size: 9px; font-weight: 600; line-height: 1.15; white-space: nowrap; }
 #transportRefusalDialog p { margin-bottom: 12px; }
