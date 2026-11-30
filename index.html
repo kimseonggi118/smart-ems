@@ -2500,6 +2500,59 @@ function renderRadiationHospitals() {
 
 let mouHospitalNames = new Set();
 
+// HIRA specialty hospital register (2026-08-28): https://www.data.go.kr/data/15051054/fileData.do
+const designatedBurnHospitals = [
+    { name: "한림대학교한강성심병원", address: "서울특별시 영등포구 버드나루로7길 12", phone: "02-2639-5114", lat: 37.5234667, lon: 126.9103300 },
+    { name: "베스티안서울병원", address: "서울특별시 성동구 왕십리로 382", phone: "02-3452-7575", lat: 37.5651103, lon: 127.0280198 },
+    { name: "베스티안부산병원", address: "부산광역시 북구 화명대로 1", phone: "051-332-7575", lat: 35.2355867, lon: 129.0086267 },
+    { name: "베스티안병원", address: "충청북도 청주시 흥덕구 오송읍 오송생명1로 191", phone: "043-910-7575", lat: 36.6364279, lon: 127.3216412 },
+    // Coordinates from the HIRA institution directory: https://amt.purpleo.kr/article/94732
+    { name: "푸른병원", address: "대구광역시 중구 태평로 102", phone: "053-471-2800", lat: 35.875981, lon: 128.588950 }
+];
+
+function matchesBurnHospital(hospital, designated) {
+    const name = hospital.name?.replace(/\s+/g, "").replace(/^재단법인베스티안재단/, "");
+    if (name !== designated.name) return false;
+    // Several unrelated institutions can share the same short name.
+    return Number.isFinite(hospital.lat) && Number.isFinite(hospital.lon)
+        ? calculateDistance(hospital.lat, hospital.lon, designated.lat, designated.lon) < 1
+        : hospital.address?.includes(designated.address) === true;
+}
+
+function addDesignatedBurnHospitals(results, visible) {
+    const hasLocation = Number.isFinite(userLatitude) && Number.isFinite(userLongitude);
+    const matchedVisibleHospitals = new Set();
+    const additions = [];
+
+    for (const designated of designatedBurnHospitals) {
+        const match = visible.find(hospital => matchesBurnHospital(hospital, designated));
+        if (match) {
+            matchedVisibleHospitals.add(match);
+            continue;
+        }
+
+        const existing = results.find(hospital => matchesBurnHospital(hospital, designated));
+        const distance = hasLocation
+            ? calculateDistance(userLatitude, userLongitude, designated.lat, designated.lon)
+            : null;
+        additions.push({
+            ...designated,
+            ...existing,
+            distance: existing?.distance ?? distance,
+            burnSpecialty: true,
+            burnSupplement: true,
+            burnDirectoryOnly: !existing
+        });
+    }
+    if (hasLocation) additions.sort((a, b) => a.distance - b.distance);
+    return [
+        ...visible.map(hospital => matchedVisibleHospitals.has(hospital)
+            ? { ...hospital, burnSpecialty: true }
+            : hospital),
+        ...additions
+    ];
+}
+
 function showHospitals(
     hospitals,
     symptom,
@@ -2513,8 +2566,13 @@ function showHospitals(
 
     list.innerHTML = "";
  
+    const nearbyResults = hospitals.slice(0, 5);
+    const displayHospitals = symptom === "화상"
+        ? addDesignatedBurnHospitals(hospitals, nearbyResults)
+        : nearbyResults;
+
     /* 병원 데이터가 없을 때 */
-    if (hospitals.length === 0) {
+    if (displayHospitals.length === 0) {
 
         list.innerHTML =
             '<div class="empty">' +
@@ -2524,10 +2582,6 @@ function showHospitals(
         return;
     }
 
-
-    /* 최대 5개 병원 표시 */
-    const displayHospitals =
-        hospitals.slice(0, 5);
 
 
     displayHospitals.forEach(
@@ -2577,7 +2631,7 @@ function showHospitals(
                     <a
                         class="button call"
                         href="tel:${phone}">
-                        <svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-phone"></use></svg> 병원 섭외
+                        <svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-phone"></use></svg> ${hospital.burnDirectoryOnly ? "병원 전화" : "병원 섭외"}
                     </a>
                 `;
 
@@ -2998,6 +3052,8 @@ card.innerHTML = `
             </div>
 
             <div class="recommend-tags">
+                ${hospital.burnSpecialty ? '<span class="recommend-tag burn-specialty-tag">화상전문병원</span>' : ""}
+
 
                 ${
                     hospital.emergencyClassName
@@ -3023,7 +3079,7 @@ ${
 </div>
         
         <div class="recommend-score">
-            ${currentHospitalTab === "near" || distanceOnly ? "거리순" : "추천"}
+            ${hospital.burnSupplement ? "지정기관" : currentHospitalTab === "near" || distanceOnly ? "거리순" : "추천"}
         </div>
         <dl class="hospital-metrics">
             <div><dt>예상 이동시간</dt><dd>${tmapMinutes !== null ? tmapMinutes + "분" : "—"}</dd></div>
@@ -3039,7 +3095,7 @@ ${
                            <div class="reason-box">
 
     <div class="box-title">
-        추천 근거
+        ${hospital.burnDirectoryOnly ? "수용 여부" : "추천 근거"}
     </div>
 
     <div
@@ -3048,6 +3104,8 @@ ${
             line-height:1.8;
         "
     >
+
+        ${hospital.burnDirectoryOnly ? "실시간 수용 정보가 없습니다. 이송 전 병원에 확인해 주세요." : ""}
 
         ${
             confirmedInfo
@@ -3250,6 +3308,10 @@ ${
             const arrival = document.createElement("span");
             arrival.className = "hospital-row-time";
             arrival.textContent = tmapMinutes !== null ? tmapMinutes + "분" : "";
+            if (hospital.burnSpecialty) {
+                const tag = card.querySelector(".burn-specialty-tag").cloneNode(true);
+                hospitalTitle.append(" ", tag);
+            }
             summary.append(position, hospitalTitle, arrival);
             expandable.append(summary, card);
             list.append(expandable);
