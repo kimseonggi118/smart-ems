@@ -847,7 +847,7 @@ if ("serviceWorker" in navigator) {
 </main>
 
 <div id="emsApp" hidden>
-<header class="ems-bar">
+<header class="ems-bar" id="emsHome">
     <span class="ems-wordmark">SAMSUNG</span>
     <div>
         <h1>스마트 구급 이송 시스템</h1>
@@ -859,6 +859,7 @@ if ("serviceWorker" in navigator) {
     <div class="location">
         <div aria-hidden="true" style="font-size:23px;">📍</div>
         <div class="location-info">
+            <span class="location-caption">병원 검색 기준 위치</span>
             <div id="locationStatus" class="location-status">위치 확인 대기</div>
             <div id="locationDetail" class="location-detail">현재 위치를 확인합니다.</div>
         </div>
@@ -876,7 +877,7 @@ if ("serviceWorker" in navigator) {
 
     <div class="title">
 
-        1. 환자 주요 증상
+        <span class="section-step" aria-hidden="true">1</span> 환자 주요 증상
 
     </div>
     
@@ -928,7 +929,7 @@ if ("serviceWorker" in navigator) {
 
 <!-- 환자 정보 및 바이탈 입력 -->
 
-<div class="patient-summary-card">
+<div class="patient-summary-card vital-card" id="patientInformation">
 
   <div class="title"
      style="
@@ -937,11 +938,11 @@ if ("serviceWorker" in navigator) {
         align-items:center;
      ">
     
-   <span>2. 환자 정보 및 바이탈 (선택 입력)</span>
+   <span><span class="section-step" aria-hidden="true">2</span> 환자 정보 및 바이탈</span>
 
     <button
         type="button"
-        id="vitalToggleBtn"
+        id="vitalToggleBtn" aria-controls="vitalSection" aria-expanded="false"
         onclick="toggleVitalSection()"
         style="
             border:none;
@@ -952,11 +953,14 @@ if ("serviceWorker" in navigator) {
             cursor:pointer;
         "
 >
-    펼치기 ▼
+    입력하기 ⌄
 </button>
 
 </div>
 
+<button type="button" class="vital-prompt" onclick="toggleVitalSection()">
+    <span aria-hidden="true">∿</span> 바이탈 정보 입력하기
+</button>
 <div class="vital-grid" id="vitalSection" style="display:none;">
 
         <div class="vital-field">
@@ -1079,11 +1083,9 @@ if ("serviceWorker" in navigator) {
    
 <!-- 입력 요약 -->
 
-<div class="patient-summary-card">
+<details class="patient-summary-card patient-review">
 
-  <div class="title">
-    입력된 환자 정보 요약
-</div>
+  <summary class="title">입력된 환자 정보 요약</summary>
 
     <div class="patient-summary-grid">
 
@@ -1145,13 +1147,14 @@ if ("serviceWorker" in navigator) {
 
     </div>
 
-</div>    
+</details>
     
 <!-- 실제 병원 목록 -->
 <!-- 추천 병원 / 가까운 병원 -->
 
 <section class="hospital-results" aria-labelledby="resultsHeading">
-<h2 id="resultsHeading">병원 검색 결과</h2>
+<div class="results-toolbar">
+<h2 id="resultsHeading"><span class="section-step" aria-hidden="true">3</span> 병원 검색 결과</h2>
 <div class="hospital-tabs">
 
     <button
@@ -1172,6 +1175,8 @@ if ("serviceWorker" in navigator) {
             onclick="changeHospitalTab('search')">
         병원찾기
     </button>
+
+</div>
 
 </div>
 
@@ -1250,6 +1255,11 @@ if ("serviceWorker" in navigator) {
 
 </div>
 </section>
+<nav class="ems-bottom-nav" aria-label="화면 이동">
+    <a href="#emsHome"><span aria-hidden="true">⌂</span>홈</a>
+    <a href="#patientInformation"><span aria-hidden="true">▤</span>환자정보</a>
+    <a href="#resultsHeading"><span aria-hidden="true">✚</span>병원검색</a>
+</nav>
 <div class="warning">
 
     ⚠️ 이 시스템은 구급 이송 판단을
@@ -1823,12 +1833,12 @@ function changeHospitalTab(tab) {
     if (tab === "near") {
 
         info.innerText =
-            "📍 현재 GPS 위치를 기준으로 가까운 응급의료기관부터 표시합니다.";
+            "현재 위치에서 가까운 응급의료기관부터 표시합니다.";
 
     } else {
 
         info.innerText =
-            "⭐ 현재는 실제 병원 위치 데이터를 기준으로 표시하며, 질환별 추천은 중증질환 수용가능정보 연결 후 적용됩니다.";
+            "환자 상태, 진료 역량, 실시간 수용 정보와 이동거리를 종합해 표시합니다.";
 
     }
 
@@ -2080,12 +2090,14 @@ function toggleVitalSection() {
     if (section.style.display === "none") {
 
         section.style.display = "";
-        button.innerText = "접기 ▲";
+        button.innerText = "접기 ⌃";
+        button.setAttribute("aria-expanded", "true");
 
     } else {
 
         section.style.display = "none";
-        button.innerText = "펼치기 ▼";
+        button.innerText = "입력하기 ⌄";
+        button.setAttribute("aria-expanded", "false");
 
     }
 }
@@ -3087,9 +3099,15 @@ confirmedInfo.sort(function(a, b) {
 
 });
 
+const useHospitalPhoto = hospitalName.replace(/\s+/g, "") === "아주대학교병원";
+const hasEstimatedDistance = tmapRoadDistanceMeters != null;
+card.classList.add("hospital-result-card");
 card.innerHTML = `
 
-    <div class="recommend-top">
+    <div class="recommend-top${useHospitalPhoto ? " has-hospital-photo" : ""}">
+        ${useHospitalPhoto
+            ? '<img class="hospital-photo" src="./icons/ajou-hospital-preview.webp" alt="아주대학교병원 전경" width="480" height="320">'
+            : ""}
 
         <div class="rank-badge ${rankClass}">
             ${rank}
@@ -3128,25 +3146,24 @@ ${
             
 </div>
         
-                    <div class="recommend-score">
-
-                       ${
-    currentHospitalTab === "near" || distanceOnly
-        ? "거리순"
-        : "추천"
-}
-
-                    </div>
-
-                </div>
-
+        <div class="recommend-score">
+            ${currentHospitalTab === "near" || distanceOnly ? "거리순" : "추천"}
+        </div>
+        <dl class="hospital-metrics">
+            <div><dt>예상 이동시간</dt><dd>${tmapMinutes !== null ? tmapMinutes + "분" : "—"}</dd></div>
+            <div><dt>${hasEstimatedDistance ? "이동거리" : "직선거리"}</dt><dd>${hasEstimatedDistance ? tmapRoadDistanceKm + "km" : distance === "-" ? "—" : distance + "km"}</dd></div>
+            <div><dt>응급실 가용</dt><dd>${emergencyBeds !== null ? emergencyBeds + "병상" : "—"}</dd>
+                ${bedPercent === null ? "" : `<small style="color:${bedStatusColor}">${bedStatus} · ${emergencyBeds}/${totalEmergencyBeds}</small>`}
+            </div>
+        </dl>
+    </div>
 
                 <div class="recommend-body">
 
                            <div class="reason-box">
 
     <div class="box-title">
-        추천 정보
+        추천 근거
     </div>
 
     <div
@@ -3207,103 +3224,6 @@ ${
     </div>
 
 </div>
-
-
-                 <div class="arrival-box">
-
-    <div
-        class="box-title"
-    >
-        예상 이동시간
-    </div>
-
-    ${
-        tmapMinutes !== null
-
-            ? `
-               <div class="arrival-main">
-    ${tmapMinutes}분
-</div>
-
-<div class="arrival-sub">
-    (${tmapRoadDistanceKm ?? "-"} km)
-</div>
-              `
-
-            : `
-                <div class="arrival-sub">
-                    이동시간 정보 없음
-                </div>
-              `
-    }
-
-</div>
-                    <div class="accept-box">
-
-                        <div
-                            class="box-title"
-                            style="color:#d72626;"
-                        >
-                            수용 가능성
-                        </div>
-
-                ${
-    bedPercent !== null
-
-        ? `
-            <div
-                style="
-                    width:52px;
-                    height:52px;
-                    margin:4px auto 6px;
-                    border-radius:50%;
-                    background:
-                        conic-gradient(
-                            ${bedStatusColor} ${bedPercent}%,
-                            #e5e7eb ${bedPercent}% 100%
-                        );
-                    display:flex;
-                    align-items:center;
-                    justify-content:center;
-                "
-            >
-
-                <div
-                    style="
-                        width:38px;
-                        height:38px;
-                        border-radius:50%;
-                        background:white;
-                        display:flex;
-                        align-items:center;
-                        justify-content:center;
-                        font-size:11px;
-                        font-weight:900;
-                        color:${bedStatusColor};
-                    "
-                >
-                    ${bedStatus}
-                </div>
-
-            </div>
-
-      <div
-    style="
-        font-size:18px;
-        font-weight:900;
-        color:${bedStatusColor};
-        margin-bottom:3px;
-    "
->
-    ${emergencyBeds}/${totalEmergencyBeds}
-</div>
-
-`
-
-        : ""
-}
-
-                    </div>
 
 
                     <div class="recommend-actions">
@@ -3438,9 +3358,25 @@ ${
             `;
 
 
-            list.appendChild(
-                card
-            );
+            if (index === 0) {
+                list.append(card);
+                return;
+            }
+
+            const expandable = document.createElement("details");
+            expandable.className = "hospital-result-expandable";
+            const summary = document.createElement("summary");
+            summary.className = "hospital-compact-row";
+            const position = document.createElement("span");
+            position.className = "hospital-row-rank";
+            position.textContent = rank;
+            const hospitalTitle = card.querySelector(".recommend-name").cloneNode(true);
+            const arrival = document.createElement("span");
+            arrival.className = "hospital-row-time";
+            arrival.textContent = tmapMinutes !== null ? tmapMinutes + "분" : "";
+            summary.append(position, hospitalTitle, arrival);
+            expandable.append(summary, card);
+            list.append(expandable);
 
         }
     );

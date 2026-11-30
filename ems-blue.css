@@ -172,3 +172,186 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     font-size: 13px;
     line-height: 1.5;
 }
+
+/* Mobile operations view */
+.ems-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    margin-inline: -8px;
+    padding: 14px 13px;
+    background: linear-gradient(115deg, #102f59, #091b39 74%);
+}
+.ems-bar > div { text-align: center; }
+.ems-bar h1 { font-size: clamp(15px, 4vw, 28px); }
+.ems-bar .ems-wordmark { justify-self: start; }
+.location-shell { padding: 8px; }
+.location { padding: 8px 10px; }
+.location-caption { display: block; color: #395574; font-size: 11px; }
+.location-status { margin-top: 1px; font-size: 16px; }
+.location-detail { font-size: 10px; }
+
+.section-step {
+    display: inline-grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    margin-inline-end: 5px;
+    border-radius: 50%;
+    background: #104780;
+    color: #fff;
+    font-size: 14px;
+    vertical-align: middle;
+}
+.vital-card .title { gap: 6px; }
+.vital-prompt {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 46px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--ems-soft);
+    color: #173a65;
+    font-weight: 800;
+}
+.vital-prompt span { color: #1773c0; font-size: 24px; }
+.vital-card:has(#vitalToggleBtn[aria-expanded="false"]) .vital-prompt { display: flex; }
+.vital-card:has(#vitalToggleBtn[aria-expanded="false"]) .patient-evaluate-btn { display: none; }
+.patient-review { padding: 9px 12px; }
+.patient-review summary { margin: 0; color: #435e82; font-size: 12px; cursor: pointer; }
+.patient-review[open] .patient-summary-grid { margin-top: 9px; }
+
+.results-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 9px;
+}
+.results-toolbar h2, .results-toolbar .hospital-tabs { margin: 0; }
+.results-toolbar .hospital-tabs { flex: 1 0 225px; max-width: 360px; }
+.hospital-result-card { padding: 10px; }
+.hospital-result-card .recommend-top {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: start;
+}
+.hospital-result-card .recommend-top.has-hospital-photo {
+    grid-template-columns: clamp(76px, 23vw, 170px) minmax(0, 1fr) auto;
+}
+.hospital-result-card .hospital-photo {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    height: 100%;
+    min-height: 94px;
+    width: 100%;
+    object-fit: cover;
+    border-radius: 7px;
+}
+.has-hospital-photo .rank-badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-width: 27px;
+    height: 27px;
+    border-radius: 7px 0 7px 0;
+}
+.hospital-result-card .recommend-main { grid-column: 2; }
+.hospital-result-card .recommend-score { grid-column: 3; font-size: 12px; }
+.hospital-metrics {
+    display: grid;
+    grid-column: 2 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding-block: 5px;
+    color: var(--ems-navy);
+}
+.hospital-metrics > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding-inline: 3px;
+    border-inline-start: 1px solid var(--ems-line);
+    text-align: center;
+}
+.hospital-metrics > div:first-child { border: 0; }
+.hospital-metrics dd {
+    order: -1;
+    font-size: clamp(13px, 4vw, 23px);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.hospital-metrics dt, .hospital-metrics small { font-size: clamp(9px, 2.5vw, 12px); line-height: 1.2; }
+.hospital-result-card .reason-box { padding: 8px 10px; }
+.hospital-result-card .recommend-body { margin-top: 8px; gap: 7px; }
+.hospital-result-card .recommend-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hospital-result-card .recommend-actions .detail-btn { grid-column: 1 / -1; min-height: 37px; }
+.hospital-result-expandable {
+    margin-bottom: 8px;
+    border: 1px solid var(--ems-line);
+    border-radius: 11px;
+    background: white;
+}
+.hospital-compact-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    min-height: 45px;
+    list-style: none;
+    cursor: pointer;
+}
+.hospital-compact-row::-webkit-details-marker { display: none; }
+.hospital-compact-row::after { content: "⌄"; color: #174880; }
+.hospital-result-expandable[open] .hospital-compact-row::after { content: "⌃"; }
+.hospital-row-rank {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #e3e9f4;
+    color: #28486e;
+    font-weight: 800;
+}
+.hospital-compact-row .recommend-name { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.hospital-row-time { color: #123f74; font-weight: 800; }
+.hospital-result-expandable .hospital-result-card { margin: 0; border: 0; box-shadow: none; }
+
+.ems-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+    padding: 5px 10px;
+    border: 1px solid var(--ems-line);
+    border-radius: 16px;
+    background: #fff;
+}
+.ems-bottom-nav a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    text-decoration: none;
+    color: #20528c;
+    font-size: 11px;
+    font-weight: 700;
+}
+.ems-bottom-nav a span { font-size: 21px; line-height: 1; }
+@media (max-width: 500px) {
+    .ems-bottom-nav { position: sticky; bottom: 0; z-index: 5; }
+    .hospital-result-card .recommend-name { font-size: clamp(13px, 3.9vw, 16px); white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 355px) {
+    .hospital-result-card .recommend-top.has-hospital-photo { grid-template-columns: 64px minmax(0, 1fr) auto; }
+    .has-hospital-photo .hospital-metrics { grid-column: 1 / -1; }
+    .hospital-result-card .hospital-photo { grid-row: 1; min-height: 62px; }
+}
