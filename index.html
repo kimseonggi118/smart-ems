@@ -2518,10 +2518,7 @@ if (symptom === "심뇌혈관") {
    병원 표시
 ============================== */
 
-const mouHospitalNames = new Set([
-    "아주대학교병원",
-    "한림대학교동탄성심병원"
-]);
+let mouHospitalNames = new Set();
 
 function showHospitals(
     hospitals,
@@ -3571,7 +3568,11 @@ loginForm.addEventListener("submit", async function(event) {
             })
         });
 
-        if (response.ok && (await response.json()).authenticated === true) {
+        const account = response.ok ? await response.json() : null;
+        if (account?.authenticated === true) {
+            mouHospitalNames = new Set(
+                (account.mouHospitalNames ?? []).map(name => name.replace(/\s+/g, ""))
+            );
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
             document.getElementById("workplaceHeading").focus();
