@@ -410,9 +410,33 @@
 
 .hospital-tabs {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     margin-bottom: 10px;
+}
+
+.hospital-search-form, .hospital-search-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.hospital-search-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #8796a9;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.hospital-search-card-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
 }
 
 .hospital-tab {
@@ -1202,7 +1226,50 @@ if ("serviceWorker" in navigator) {
         📍 가까운 병원
     </button>
 
+    <button type="button" id="hospitalSearchTab" class="hospital-tab"
+            onclick="changeHospitalTab('search')">
+        병원찾기
+    </button>
+
 </div>
+
+<section id="hospitalSearchPanel" aria-label="병원찾기" hidden>
+    <div class="card">
+        <label for="hospitalSearchName">병원 이름</label>
+        <form id="hospitalSearchForm" class="hospital-search-form">
+            <input id="hospitalSearchName" type="search" placeholder="예: 아주대학교병원"
+                   required maxlength="100">
+            <button type="submit" class="refresh">검색</button>
+        </form>
+        <a href="https://www.e-gen.or.kr/egen/search_hospital.do"
+           target="_blank" rel="noopener noreferrer">E-Gen에서 병원 찾기</a>
+    </div>
+    <p id="hospitalSearchStatus" class="recommend-info" role="status" hidden></p>
+    <div id="hospitalSearchResults"></div>
+    <div id="hospitalSearchPagination" class="hospital-search-pagination" hidden>
+        <button type="button" class="refresh" id="hospitalSearchPrevious">이전</button>
+        <span id="hospitalSearchPage"></span>
+        <button type="button" class="refresh" id="hospitalSearchNext">다음</button>
+    </div>
+</section>
+
+<template id="hospitalSearchCard">
+    <article class="recommend-card">
+        <div class="recommend-name" data-hospital-name></div>
+        <div class="arrival-sub" data-hospital-address></div>
+        <div class="hospital-search-card-body">
+            <div class="arrival-box">
+                <div class="box-title">예상 이동시간</div>
+                <div class="arrival-main" data-hospital-time></div>
+                <div class="arrival-sub" data-hospital-distance></div>
+            </div>
+            <div class="recommend-actions">
+                <a class="button call" data-hospital-phone>📞 병원 전화</a>
+                <button type="button" class="button map" data-hospital-map>🚗 T맵 길찾기</button>
+            </div>
+        </div>
+    </article>
+</template>
 
 <div class="recommend-info" id="recommendInfo">
     ℹ️ 환자 상태, 병원 진료 역량, 실시간 수용 정보 및 이동거리를 종합하여 표시합니다.
@@ -1781,6 +1848,13 @@ function changeHospitalTab(tab) {
         document.getElementById(
             "recommendInfo"
         );
+
+    const searching = tab === "search";
+    document.getElementById("hospitalSearchTab").classList.toggle("active", searching);
+    document.getElementById("hospitalSearchPanel").hidden = !searching;
+    document.getElementById("hospitalList").hidden = searching;
+    info.hidden = searching;
+    if (searching) return;
 
     if (tab === "near") {
 
@@ -3468,6 +3542,136 @@ function openTmap(
 
 }
 
+
+
+const hospitalSearchApi = "https://smart-ems-auth.tjdrl118.workers.dev";
+const hospitalSearchResults = document.getElementById("hospitalSearchResults");
+const hospitalSearchStatus = document.getElementById("hospitalSearchStatus");
+const hospitalSearchPagination = document.getElementById("hospitalSearchPagination");
+const hospitalSearchPrevious = document.getElementById("hospitalSearchPrevious");
+const hospitalSearchNext = document.getElementById("hospitalSearchNext");
+let hospitalSearchRequest;
+let hospitalSearchName = "";
+let hospitalSearchPage = 1;
+
+function setHospitalSearchStatus(message) {
+    hospitalSearchStatus.textContent = message;
+    hospitalSearchStatus.hidden = !message;
+}
+
+async function renderHospitalSearchResult(item, position, signal) {
+    const value = key => item.querySelector(key)?.textContent.trim() ?? "";
+    const name = value("dutyName");
+    if (!name) return;
+    const card = document.getElementById("hospitalSearchCard").content.cloneNode(true);
+    const title = card.querySelector("[data-hospital-name]");
+    title.textContent = name;
+    if (mouHospitalNames.has(name.replace(/\s+/g, ""))) {
+        const badge = document.createElement("span");
+        badge.className = "mou-badge";
+        badge.textContent = "MOU 체결";
+        title.append(badge);
+    }
+    card.querySelector("[data-hospital-address]").textContent = value("dutyAddr");
+    const phone = value("dutyTel1").replace(/[^0-9+]/g, "");
+    const phoneLink = card.querySelector("[data-hospital-phone]");
+    if (phone) {
+        phoneLink.href = "tel:" + phone;
+    } else {
+        phoneLink.textContent = "병원 전화번호 없음";
+    }
+
+    const lat = value("wgs84Lat");
+    const lon = value("wgs84Lon");
+    const hasCoordinates = lat && lon && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lon)) <= 180;
+    const mapButton = card.querySelector("[data-hospital-map]");
+    mapButton.disabled = !hasCoordinates;
+    mapButton.addEventListener("click", () => openTmap(name, lat, lon));
+    const time = card.querySelector("[data-hospital-time]");
+    const distance = card.querySelector("[data-hospital-distance]");
+    hospitalSearchResults.append(card);
+
+    if (!hasCoordinates || !position) {
+        distance.textContent = "이동시간 정보 없음";
+        return;
+    }
+
+    distance.textContent = "이동시간 확인 중";
+    try {
+        const params = new URLSearchParams({
+            startX: position.lon, startY: position.lat, endX: lon, endY: lat
+        });
+        const response = await fetch(hospitalSearchApi + "/hospital-route?" + params, {
+            signal, cache: "no-store"
+        });
+        if (!response.ok) throw new Error();
+        const route = await response.json();
+        if (!Number.isFinite(route.durationMinutes)) throw new Error();
+        time.textContent = route.durationMinutes + "분";
+        distance.textContent = Number.isFinite(route.roadDistanceMeters)
+            ? (route.roadDistanceMeters / 1000).toFixed(1) + " km" : "";
+    } catch {
+        if (!signal.aborted) distance.textContent = "이동시간 정보 없음";
+    }
+}
+
+async function searchHospitals(name, page) {
+    hospitalSearchRequest?.abort();
+    const request = new AbortController();
+    hospitalSearchRequest = request;
+    hospitalSearchResults.replaceChildren();
+    hospitalSearchPagination.hidden = true;
+    setHospitalSearchStatus("병원을 검색하고 있습니다.");
+    const position = userLatitude === null || userLongitude === null
+        ? null : { lat: userLatitude, lon: userLongitude };
+
+    try {
+        const params = new URLSearchParams({ name, page });
+        const response = await fetch(hospitalSearchApi + "/hospital-search?" + params, {
+            signal: request.signal, cache: "no-store"
+        });
+        if (!response.ok) {
+            setHospitalSearchStatus(response.status === 503
+                ? "앱에서 병원을 검색하려면 데이터 연동이 필요합니다. 위 E-Gen 링크에서 검색할 수 있습니다."
+                : response.status === 429
+                    ? "검색 요청이 많습니다. 잠시 후 다시 시도해 주세요."
+                    : "병원 정보를 불러오지 못했습니다. 위 E-Gen 링크에서 직접 검색할 수 있습니다.");
+            return;
+        }
+        const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
+        if (request.signal.aborted) return;
+        const resultCode = xml.querySelector("resultCode")?.textContent.trim();
+        if (!["00", "03"].includes(resultCode)) throw new Error();
+        const items = xml.querySelectorAll("items > item");
+        if (items.length === 0) {
+            setHospitalSearchStatus("검색 결과가 없습니다.");
+            return;
+        }
+
+        hospitalSearchName = name;
+        hospitalSearchPage = page;
+        const pageSize = Number(xml.querySelector("numOfRows")?.textContent || 5);
+        const total = Number(xml.querySelector("totalCount")?.textContent);
+        hospitalSearchPrevious.disabled = page === 1;
+        hospitalSearchNext.disabled = total <= page * pageSize;
+        hospitalSearchPagination.hidden = hospitalSearchPrevious.disabled && hospitalSearchNext.disabled;
+        document.getElementById("hospitalSearchPage").textContent = page + "페이지";
+        setHospitalSearchStatus("");
+        for (const item of items) renderHospitalSearchResult(item, position, request.signal);
+    } catch {
+        if (!request.signal.aborted) {
+            setHospitalSearchStatus("병원 정보를 불러오지 못했습니다. 위 E-Gen 링크에서 직접 검색할 수 있습니다.");
+        }
+    }
+}
+
+document.getElementById("hospitalSearchForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const name = document.getElementById("hospitalSearchName").value.trim();
+    if (name) searchHospitals(name, 1);
+});
+hospitalSearchPrevious.addEventListener("click", () => searchHospitals(hospitalSearchName, hospitalSearchPage - 1));
+hospitalSearchNext.addEventListener("click", () => searchHospitals(hospitalSearchName, hospitalSearchPage + 1));
 
 /* ==============================
    시작

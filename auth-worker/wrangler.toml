@@ -10,3 +10,8 @@ LOGIN_USERNAME = "sg0118.kim"
 name = "LOGIN_LIMIT"
 namespace_id = "118"
 simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "HOSPITAL_SEARCH_LIMIT"
+namespace_id = "119"
+simple = { limit = 30, period = 60 }

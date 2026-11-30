@@ -1,3 +1,5 @@
+import { handleHospitalSearch } from "./hospital-search.mjs";
+
 const mouHospitalsByAccount = new Map([
     ["sg0118.kim", ["아주대학교병원", "한림대학교동탄성심병원"]]
 ]);
@@ -31,7 +33,11 @@ export default {
             Vary: "Origin"
         };
         const json = (body, status) => Response.json(body, { status, headers });
-        if (new URL(request.url).pathname !== "/login") {
+        const url = new URL(request.url);
+        if (url.pathname === "/hospital-search" || url.pathname === "/hospital-route") {
+            return handleHospitalSearch(request, env, headers, url);
+        }
+        if (url.pathname !== "/login") {
             return json({}, 404);
         }
         if (request.method === "OPTIONS") {
