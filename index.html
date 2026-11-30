@@ -1508,6 +1508,39 @@ let nearbyHospitalPosition;
 let nearbyRequest;
 const capabilityRequests = new Map();
 const capabilityLifetimeMs = 30_000;
+const hwaseongPosition = { lat: 37.2162201, lon: 127.0711880 };
+const recommendationSymptoms = ["외상", "화상", "심뇌혈관", "일반"];
+let prefetchedHwaseongNearby;
+
+function prefetchHwaseongRecommendations() {
+    const { lat, lon } = hwaseongPosition;
+    if (!prefetchedHwaseongNearby || prefetchedHwaseongNearby.expires <= Date.now()) {
+        const entry = { expires: Infinity };
+        entry.result = fetchNearbyHospitalXml(lat, lon, AbortSignal.timeout(15_000)).then(
+            xml => {
+                entry.expires = Date.now() + capabilityLifetimeMs;
+                return xml;
+            },
+            () => {
+                entry.expires = 0;
+                return null;
+            }
+        );
+        prefetchedHwaseongNearby = entry;
+    }
+
+    for (const symptom of recommendationSymptoms) {
+        getHospitalCapabilities(lat, lon, symptom);
+    }
+}
+
+async function fetchNearbyHospitalXml(lat, lon, signal) {
+    const url = new URL("https://smart-ems-api.tjdrl118.workers.dev/");
+    url.search = new URLSearchParams({ lat, lon });
+    const response = await fetch(url, { cache: "no-store", signal });
+    if (!response.ok) throw new Error("병원 API 호출 실패: " + response.status);
+    return response.text();
+}
 
 function getHospitalCapabilities(lat, lon, symptom) {
     const key = JSON.stringify([lat, lon, symptom]);
@@ -1640,31 +1673,13 @@ async function loadNearbyHospitals() {
 
     try {
 
-        const workerUrl =
-            "https://smart-ems-api.tjdrl118.workers.dev/"
-            + "?lat="
-            + encodeURIComponent(lat)
-            + "&lon="
-            + encodeURIComponent(lon);
-
-
-const response =
-    await fetch(workerUrl, {
-        cache: "no-store",
-        signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
-    });
-
-if (!response.ok) {
-
-            throw new Error(
-                "병원 API 호출 실패: "
-                + response.status
-            );
-
-        }
-
-
-        const xmlText = await response.text();
+        const prefetched = lat === hwaseongPosition.lat && lon === hwaseongPosition.lon
+            && prefetchedHwaseongNearby?.expires > Date.now()
+            ? await prefetchedHwaseongNearby.result : null;
+        if (request.signal.aborted) return;
+        const xmlText = prefetched ?? await fetchNearbyHospitalXml(
+            lat, lon, AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
+        );
         if (request.signal.aborted || lat !== userLatitude || lon !== userLongitude) return;
 
         const parser =
@@ -3755,8 +3770,8 @@ document.getElementById("hwaseongModeButton")
         // 화성소방대 모드 저장
         currentLocationMode = "hwaseong";
 
-        userLatitude = 37.2162201;
-        userLongitude = 127.0711880;
+        userLatitude = hwaseongPosition.lat;
+        userLongitude = hwaseongPosition.lon;
 
 
         document.getElementById("locationStatus")
@@ -3836,6 +3851,7 @@ loginForm.addEventListener("submit", async function(event) {
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
             document.getElementById("workplaceHeading").focus();
+            prefetchHwaseongRecommendations();
         } else if (response.status === 401 || response.status === 400) {
             loginStatus.textContent = "아이디와 비밀번호를 확인해 주세요.";
         } else if (response.status === 429) {
@@ -3860,6 +3876,7 @@ document.getElementById("selectHwaseong").addEventListener("click", function() {
 
     document.getElementById("entryPanel").hidden = true;
     emsApp.hidden = false;
+    prefetchHwaseongRecommendations();
     document.getElementById("hwaseongModeButton").click();
 });
 
