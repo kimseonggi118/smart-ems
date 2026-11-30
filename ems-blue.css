@@ -221,16 +221,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .vital-card:has(#vitalToggleBtn[aria-expanded="false"]) .patient-evaluate-btn { display: none; }
 .patient-review { padding: 9px 12px; }
 .patient-review summary { margin: 0; color: #435e82; font-size: 12px; cursor: pointer; }
-.patient-summary-list {
-    display: grid;
-    gap: 5px;
-    margin-top: 9px;
+.patient-summary-line {
+    margin-top: 8px;
     color: var(--ems-ink);
     font-size: 13px;
     line-height: 1.5;
+    white-space: nowrap;
+    overflow-x: auto;
 }
-.patient-summary-list dt, .patient-summary-list dd { display: inline; }
-.patient-summary-list dt { margin-inline-end: 7px; color: #435e82; font-weight: 700; }
 
 .results-toolbar {
     display: flex;

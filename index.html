@@ -1071,12 +1071,7 @@ if ("serviceWorker" in navigator) {
 
   <summary class="title">입력된 환자 정보 요약</summary>
 
-    <dl class="patient-summary-list">
-        <div><dt>주요 증상</dt><dd id="summarySymptom">미선택</dd></div>
-        <div id="summaryProfileRow" hidden><dt>나이·성별</dt><dd id="summaryProfile"></dd></div>
-        <div><dt>의식 상태</dt><dd id="summaryConsciousness">미입력</dd></div>
-        <div><dt>바이탈</dt><dd id="summaryVitals">미입력</dd></div>
-    </dl>
+    <p class="patient-summary-line" id="patientSummaryLine">미입력</p>
 
 </details>
     
@@ -2187,18 +2182,16 @@ riskStatus.innerHTML =
     }
 
 
-    const profile = [age ? age + "세" : "", sex].filter(Boolean).join(" · ");
-    document.getElementById("summaryProfile").textContent = profile;
-    document.getElementById("summaryProfileRow").hidden = !profile;
-    document.getElementById("summaryConsciousness").textContent = consciousness;
-    document.getElementById("summaryVitals").textContent = [
-        `혈압 ${sbp}/${dbp} mmHg`,
-        `심박수 ${hr}회/분`,
-        `산소포화도 ${spo2}%`,
-        `호흡수 ${rr}회/분`,
-        temperature && `체온 ${temperature}°C`,
-        supplementalOxygen && `산소 ${supplementalOxygen === "yes" ? "투여" : "미투여"}`
-    ].filter(Boolean).join(" · ");
+    document.getElementById("patientSummaryLine").textContent = [
+        sex,
+        age && age + "세",
+        "의식" + consciousness,
+        sbp + "/" + dbp,
+        hr,
+        spo2 + "%",
+        rr,
+        temperature
+    ].filter(Boolean).join(" ");
     document.querySelector(".patient-review").open = true;
 
 }    
@@ -2218,7 +2211,6 @@ if (button) {
 }
     updateHospitalResultVisibility();
     if (symptom === "화학방사선") {
-        document.getElementById("summarySymptom").textContent = "☣️ 화학물질·방사선";
         renderRadiationHospitals();
         return;
     }
@@ -2521,25 +2513,6 @@ function showHospitals(
 
     list.innerHTML = "";
  
-const summarySymptom =
-    document.getElementById(
-        "summarySymptom"
-    );
-
-if (summarySymptom) {
-
-  const symptomNames = {
-    "화상": "🔥 화상",
-    "외상": "💥 외상",
-    "심뇌혈관": "❤️ 심·뇌혈관",
-    "일반": "🏥 일반 응급",
-    "화학방사선": "☣️ 화학물질·방사선"
-};
-
-    summarySymptom.innerText =
-        symptomNames[symptom] || symptom;
-
-}
     /* 병원 데이터가 없을 때 */
     if (hospitals.length === 0) {
 
