@@ -415,3 +415,42 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .mode-switch .ems-icon { width: 20px; height: 20px; }
 
 #transportRefusalDialog p { margin-bottom: 12px; }
+
+.recommendation-reasons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px clamp(6px, 2vw, 16px);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.recommendation-reason {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    color: #444;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+.recommendation-reason.is-related {
+    color: #111;
+    font-weight: 900;
+}
+
+.recommendation-reason-check {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #16a34a;
+    color: white;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 1;
+}
