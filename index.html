@@ -753,7 +753,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=29">
+    <link rel="stylesheet" href="./ems-blue.css?v=30">
 </head>
 
 <script>
@@ -3070,7 +3070,7 @@ ${
                                     <li class="recommendation-reason${info.related ? " is-related" : ""}"
                                         style="grid-area:${row} / ${column}">
                                         <span class="recommendation-reason-check" aria-hidden="true">✓</span>
-                                        <span>${info.text}</span>
+                                        <span>${info.text.replace(/ 가능$/, '<span class="recommendation-reason-available"> 가능</span>')}</span>
                                     </li>
                                 `;
                             }).join("")}
