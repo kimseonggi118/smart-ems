@@ -34,7 +34,7 @@ export default {
         };
         const json = (body, status) => Response.json(body, { status, headers });
         const url = new URL(request.url);
-        if (url.pathname === "/hospital-search" || url.pathname === "/hospital-route" || url.pathname === "/burn-bed-availability") {
+        if (url.pathname === "/hospital-search" || url.pathname === "/hospital-route") {
             return handleHospitalSearch(request, env, headers, url);
         }
         if (url.pathname !== "/login") {
