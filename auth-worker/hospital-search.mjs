@@ -14,19 +14,28 @@ export async function handleHospitalSearch(request, env, headers, url) {
             const name = url.searchParams.get("name")?.trim();
             const page = Number(url.searchParams.get("page") ?? "1");
             if (!name || name.length > 100 || !Number.isSafeInteger(page) || page < 1) return json({}, 400);
-            if (!env.EGEN_SERVICE_KEY) return json({ error: "directory_unconfigured" }, 503);
+            const rawKey = env.EGEN_SERVICE_KEY?.trim();
+            if (!rawKey) return json({ error: "directory_unconfigured" }, 503);
+            let serviceKey;
+            try {
+                serviceKey = decodeURIComponent(rawKey).trim();
+            } catch {
+                return json({ error: "directory_key_format" }, 503);
+            }
 
             const upstream = new URL(directoryEndpoint);
             upstream.search = new URLSearchParams({
-                ServiceKey: env.EGEN_SERVICE_KEY,
+                ServiceKey: serviceKey,
                 QN: name,
                 pageNo: String(page),
                 numOfRows: "5"
             });
             const response = await fetch(upstream, { signal: AbortSignal.timeout(8000) });
-            if (!response.ok) return json({}, 502);
             const xml = await response.text();
-            if (!/<resultCode>\s*(00|03)\s*<\/resultCode>/.test(xml)) return json({}, 502);
+            const resultCode = xml.match(/<(?:resultCode|returnReasonCode)>\s*(\d{2})\s*<\/(?:resultCode|returnReasonCode)>/)?.[1];
+            if (!response.ok || !["00", "03"].includes(resultCode)) {
+                return json({ error: "directory_upstream", upstreamStatus: response.status, resultCode }, 502);
+            }
             return new Response(xml, {
                 headers: { ...headers, "Content-Type": "application/xml; charset=utf-8" }
             });
