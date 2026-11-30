@@ -15,6 +15,8 @@
 <meta name="theme-color" content="#0c2340">
 
     <title>스마트 구급 이송 시스템</title>
+    <link rel="preconnect" href="https://smart-ems-api.tjdrl118.workers.dev" crossorigin>
+    <link rel="preconnect" href="https://smart-ems-auth.tjdrl118.workers.dev" crossorigin>
     <meta name="ems-login-url" content="https://smart-ems-auth.tjdrl118.workers.dev/login">
 
     <style>
@@ -1316,6 +1318,7 @@ if ("serviceWorker" in navigator) {
 <div class="recommend-info" id="recommendInfo">
     ℹ️ 환자 상태, 병원 진료 역량, 실시간 수용 정보 및 이동거리를 종합하여 표시합니다.
 </div>
+<p class="recommend-info" id="hospitalLoadingStatus" role="status" hidden></p>
 <div id="hospitalList">
 
     <div class="empty">
@@ -1437,7 +1440,6 @@ function getLocation() {
 
             userLongitude =
                 position.coords.longitude;
-lastLoadedCapabilitySymptom = null;
 
             status.innerText =
                 "✅ 현재 위치 확인 완료";
@@ -1502,7 +1504,34 @@ if (summaryLocation) {
 ============================== */
 
 let hospitals = [];
-    let hospitalCapabilities = {};
+let nearbyHospitalPosition;
+let nearbyRequest;
+const capabilityRequests = new Map();
+const capabilityLifetimeMs = 30_000;
+
+function getHospitalCapabilities(lat, lon, symptom) {
+    const key = JSON.stringify([lat, lon, symptom]);
+    const previous = capabilityRequests.get(key);
+    if (previous && previous.expires > Date.now()) return previous.result;
+
+    const entry = { expires: Infinity };
+    entry.result = loadHospitalCapabilities(lat, lon, symptom).then(result => {
+        if (result && Object.keys(result).length) {
+            entry.expires = Date.now() + capabilityLifetimeMs;
+        } else {
+            capabilityRequests.delete(key);
+        }
+        return result;
+    });
+    capabilityRequests.set(key, entry);
+    return entry.result;
+}
+
+function setHospitalLoadingStatus(message) {
+    const status = document.getElementById("hospitalLoadingStatus");
+    status.textContent = message;
+    status.hidden = !message || currentHospitalTab === "search" || selectedSymptom === "화학방사선";
+}
 
 
 /* =====================================
@@ -1525,7 +1554,7 @@ const url =
 
 
         const response =
-            await fetch(url);
+            await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
 
 
         if (!response.ok) {
@@ -1540,7 +1569,7 @@ const url =
             await response.json();
 
 
-        hospitalCapabilities = {};
+        const hospitalCapabilities = {};
 
 
         data.forEach(function(hospital) {
@@ -1550,10 +1579,6 @@ const url =
             }
 
             hospitalCapabilities[hospital.hpid] = {
-    address: hospital.address || "",
-    stage1: hospital.stage1 || "",
-    stage2: hospital.stage2 || "",
-
     emergencyClassCode:
         hospital.emergencyClassCode || "",
 
@@ -1579,28 +1604,13 @@ emergencyMessages:
         });
 
 
-        console.log(
-            "병원 치료역량 로딩 완료:",
-            hospitalCapabilities
-        );
-
-
         return hospitalCapabilities;
-
-
     } catch (error) {
-
-        console.error(
-            "병원 치료역량 로딩 오류:",
-            error
-        );
-
-        hospitalCapabilities = {};
-
-        return hospitalCapabilities;
+        console.error("병원 치료역량 로딩 오류:", error);
+        return null;
     }
-
 }
+
 async function loadNearbyHospitals() {
     if (selectedSymptom === "화학방사선") {
         renderRadiationHospitals();
@@ -1614,18 +1624,35 @@ async function loadNearbyHospitals() {
         return;
     }
 
+    const lat = userLatitude;
+    const lon = userLongitude;
+    const position = JSON.stringify([lat, lon]);
+    if (nearbyHospitalPosition !== position) {
+        hospitals = [];
+        nearbyHospitalPosition = position;
+        for (const [key, entry] of capabilityRequests) {
+            if (entry.expires <= Date.now()) capabilityRequests.delete(key);
+        }
+    }
+    nearbyRequest?.abort();
+    const request = new AbortController();
+    nearbyRequest = request;
+
     try {
 
         const workerUrl =
             "https://smart-ems-api.tjdrl118.workers.dev/"
             + "?lat="
-            + encodeURIComponent(userLatitude)
+            + encodeURIComponent(lat)
             + "&lon="
-            + encodeURIComponent(userLongitude);
+            + encodeURIComponent(lon);
 
 
 const response =
-    await fetch(workerUrl);
+    await fetch(workerUrl, {
+        cache: "no-store",
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
+    });
 
 if (!response.ok) {
 
@@ -1637,9 +1664,8 @@ if (!response.ok) {
         }
 
 
-        const xmlText =
-            await response.text();
-
+        const xmlText = await response.text();
+        if (request.signal.aborted || lat !== userLatitude || lon !== userLongitude) return;
 
         const parser =
             new DOMParser();
@@ -1751,42 +1777,6 @@ hpid: hpid,
 
                     hospitalType: hospitalType,
                     
-emergencyClassCode:
-    hospitalCapabilities[hpid]
-        ? hospitalCapabilities[hpid].emergencyClassCode
-        : "",
-
-emergencyClassName:
-    hospitalCapabilities[hpid]
-        ? hospitalCapabilities[hpid].emergencyClassName
-        : "",
-
-emergencyInstitutionType:
-hospitalCapabilities[hpid]
-? hospitalCapabilities[hpid].emergencyInstitutionType
-: "",
-                    
-emergencyMessages:
-    hospitalCapabilities[hpid]
-        ? hospitalCapabilities[hpid].emergencyMessages
-        : [],
-                    
-realtime:
-    hospitalCapabilities[hpid]
-        ? hospitalCapabilities[hpid].realtime
-        : null,
-                    
-tmap:
-    hospitalCapabilities[hpid]
-        ? hospitalCapabilities[hpid].tmap
-        : null,
-                    
-                    capabilities:
-    hospitalCapabilities[hpid]
-        ? hospitalCapabilities[hpid].capabilities
-        : null,
-
-                    
                     distance:
                         Number.isFinite(apiDistance)
                         ? apiDistance
@@ -1856,7 +1846,7 @@ if (selectedSymptom) {
 }
 
 } catch (error) {
-
+        if (request.signal.aborted) return;
         console.error(
             "병원 데이터 불러오기 실패:",
             error
@@ -2365,7 +2355,6 @@ riskStatus.innerHTML =
     }
 
 }    
-    let lastLoadedCapabilitySymptom = null;
 async function selectSymptom(
     symptom,
     button
@@ -2387,65 +2376,42 @@ if (button) {
         return;
     }
 
-    if (
-    userLatitude !== null &&
-    userLongitude !== null &&
-    lastLoadedCapabilitySymptom !== symptom
-) {
-await loadHospitalCapabilities(
-    userLatitude,
-    userLongitude,
-    symptom
-);
+    const lat = userLatitude;
+    const lon = userLongitude;
+    const position = JSON.stringify([lat, lon]);
+    const nearby = nearbyHospitalPosition === position ? hospitals : [];
+    const request = lat !== null && lon !== null
+        ? getHospitalCapabilities(lat, lon, symptom)
+        : null;
 
-if (Object.keys(hospitalCapabilities).length > 0) {
-    lastLoadedCapabilitySymptom = symptom;
-}
-
-hospitals = hospitals.map(function(hospital) {
-
-    const updated =
-        hospitalCapabilities[hospital.hpid];
-
-   if (!updated) {
-    return {
-        ...hospital,
-        emergencyClassCode: "",
-        emergencyClassName: "",
-        emergencyInstitutionType: "",
-        emergencyMessages: [],
-        realtime: null,
-        tmap: null,
-        capabilities: null
-    };
-}
-         return {
-    ...hospital,
-
-    emergencyClassCode:
-        updated.emergencyClassCode || "",
-
-    emergencyClassName:
-        updated.emergencyClassName || "",
-
-    emergencyInstitutionType:
-        updated.emergencyInstitutionType || "",
-
-    emergencyMessages:
-        updated.emergencyMessages || [],
-
-    realtime:
-        updated.realtime || null,
-
-    tmap:
-        updated.tmap || null,
-
-    capabilities:
-        updated.capabilities || null
-};   
-     }); 
+    if (request && capabilityRequests.get(JSON.stringify([lat, lon, symptom]))?.expires === Infinity) {
+        if (nearby.length) {
+            showHospitals(nearby, symptom, true);
+            setHospitalLoadingStatus("가까운 병원을 먼저 표시합니다. 추천 순위와 이동시간을 확인 중입니다.");
+        } else {
+            document.getElementById("hospitalList").replaceChildren();
+            setHospitalLoadingStatus("주변 병원과 추천 정보를 확인 중입니다.");
         }
-   
+    }
+
+    const details = request ? await request : null;
+    if (selectedSymptom !== symptom || lat !== userLatitude || lon !== userLongitude) return;
+
+    const currentNearby = nearbyHospitalPosition === position ? hospitals : [];
+    if (!details || !Object.keys(details).length) {
+        showHospitals(currentNearby, symptom, true);
+        setHospitalLoadingStatus(currentNearby.length
+            ? "상세 추천 정보가 없어 거리순으로 표시합니다."
+            : "");
+        return;
+    }
+
+    setHospitalLoadingStatus("");
+    const rankedHospitals = currentNearby.map(hospital => ({
+        ...hospital,
+        ...details[hospital.hpid]
+    }));
+
 let filteredHospitals = [];
 
 
@@ -2455,7 +2421,7 @@ if (
 ) {
 
     filteredHospitals =
-        hospitals
+        rankedHospitals
         .slice()
         .sort(function(a, b) {
 
@@ -2466,7 +2432,7 @@ if (
 } else {
     
 filteredHospitals =
-    hospitals
+    rankedHospitals
     .slice()
     .sort(function(a, b) {
 
@@ -2650,6 +2616,7 @@ function updateHospitalResultVisibility() {
     document.getElementById("radiationResults").hidden = searching || !radiation;
     document.getElementById("hospitalList").hidden = searching || radiation;
     document.getElementById("recommendInfo").hidden = searching || radiation;
+    setHospitalLoadingStatus(searching || radiation ? "" : document.getElementById("hospitalLoadingStatus").textContent);
 }
 
 function renderRadiationHospitals() {
@@ -2694,7 +2661,8 @@ let mouHospitalNames = new Set();
 
 function showHospitals(
     hospitals,
-    symptom
+    symptom,
+    distanceOnly = false
 ) {
 
     const list =
@@ -3233,7 +3201,7 @@ ${
                     <div class="recommend-score">
 
                        ${
-    currentHospitalTab === "near"
+    currentHospitalTab === "near" || distanceOnly
         ? "거리순"
         : "추천"
 }
@@ -3799,7 +3767,6 @@ document.getElementById("hwaseongModeButton")
         userLatitude = 37.2162201;
         userLongitude = 127.0711880;
 
-        lastLoadedCapabilitySymptom = null;
 
         document.getElementById("locationStatus")
             .innerText =
