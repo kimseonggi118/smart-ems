@@ -1,0 +1,68 @@
+const encoder = new TextEncoder();
+
+async function matchesCredentials(env, username, password) {
+    const digest = value => crypto.subtle.digest("SHA-256", encoder.encode(value));
+    const [expected, received] = await Promise.all([
+        digest(JSON.stringify([env.LOGIN_USERNAME, env.LOGIN_PASSWORD])),
+        digest(JSON.stringify([username, password]))
+    ]);
+    const expectedBytes = new Uint8Array(expected);
+    const receivedBytes = new Uint8Array(received);
+    let difference = 0;
+    for (let index = 0; index < expectedBytes.length; index++) {
+        difference |= expectedBytes[index] ^ receivedBytes[index];
+    }
+    return difference === 0;
+}
+
+export default {
+    async fetch(request, env) {
+        if (request.headers.get("Origin") !== env.APP_ORIGIN) {
+            return new Response(null, { status: 403 });
+        }
+
+        const headers = {
+            "Access-Control-Allow-Origin": env.APP_ORIGIN,
+            "Cache-Control": "no-store",
+            Vary: "Origin"
+        };
+        const json = (body, status) => Response.json(body, { status, headers });
+        if (new URL(request.url).pathname !== "/login") {
+            return json({}, 404);
+        }
+        if (request.method === "OPTIONS") {
+            return new Response(null, {
+                status: 204,
+                headers: {
+                    ...headers,
+                    "Access-Control-Allow-Methods": "POST",
+                    "Access-Control-Allow-Headers": "Content-Type"
+                }
+            });
+        }
+        if (request.method !== "POST") {
+            return json({}, 405);
+        }
+        if (!env.LOGIN_USERNAME || !env.LOGIN_PASSWORD || !env.LOGIN_LIMIT) {
+            return json({}, 503);
+        }
+
+        const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+        const { success } = await env.LOGIN_LIMIT.limit({ key: clientIp });
+        if (!success) {
+            return json({}, 429);
+        }
+
+        const input = await request.json().catch(() => null);
+        if (typeof input?.username !== "string" || typeof input?.password !== "string" ||
+            input.username.length > 128 || input.password.length > 128) {
+            return json({}, 400);
+        }
+
+        const username = input.username.trim().toLowerCase();
+        if (!(await matchesCredentials(env, username, input.password))) {
+            return json({}, 401);
+        }
+        return json({ authenticated: true }, 200);
+    }
+};

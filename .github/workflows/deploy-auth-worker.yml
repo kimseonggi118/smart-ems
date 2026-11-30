@@ -1,0 +1,39 @@
+name: Deploy login Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'auth-worker/**'
+      - '.github/workflows/deploy-auth-worker.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smart-ems-auth-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: auth-worker
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check Worker syntax
+        run: node --check worker.mjs
+      - name: Deploy smart-ems-auth
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 463ddb87193385d9995b884fec4351d3
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN Actions secret."
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy

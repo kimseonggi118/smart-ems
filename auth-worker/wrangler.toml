@@ -1,0 +1,12 @@
+name = "smart-ems-auth"
+main = "worker.mjs"
+compatibility_date = "2026-11-30"
+
+[vars]
+APP_ORIGIN = "https://kimseonggi118.github.io"
+LOGIN_USERNAME = "sg0118.kim"
+
+[[ratelimits]]
+name = "LOGIN_LIMIT"
+namespace_id = "118"
+simple = { limit = 5, period = 60 }
