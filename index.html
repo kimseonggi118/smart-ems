@@ -753,7 +753,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css">
+    <link rel="stylesheet" href="./ems-blue.css?v=28">
 </head>
 
 <script>
@@ -783,6 +783,8 @@ if ("serviceWorker" in navigator) {
 <symbol id="ems-icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M6 2.5 9 6.8c.4.6.3 1.1-.2 1.6l-1.5 1.5a15 15 0 0 0 6.8 6.8l1.5-1.5c.5-.5 1-.6 1.6-.2l4.3 3c.5.4.6 1 .4 1.5-.7 1.6-2.2 2.6-4 2.4C9.2 21.2 2.8 14.8 2.1 6.1 2 4.3 3 2.8 4.6 2.1c.5-.2 1.1-.1 1.4.4Z"/></symbol>
 <symbol id="ems-icon-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M21 2.6 2.6 10.2a1.1 1.1 0 0 0 .1 2.1l8 1 1 8a1.1 1.1 0 0 0 2.1.1l7.6-18.4a.4.4 0 0 0-.4-.4Z"/></symbol>
 <symbol id="ems-icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="m10 2-.5 2.3-1.8.8-2-.9-2 2 .9 2-.8 1.8L1.5 10v4l2.3.5.8 1.8-.9 2 2 2 2-.9 1.8.8.5 2.3h4l.5-2.3 1.8-.8 2 .9 2-2-.9-2 .8-1.8 2.3-.5v-4l-2.3-.5-.8-1.8.9-2-2-2-2 .9-1.8-.8L14 2Zm2 6.3a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4Z"/></symbol>
+<symbol id="ems-icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10"/></symbol>
+<symbol id="ems-icon-hospital-search" viewBox="0 0 24 24"><path fill="currentColor" d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></symbol>
 <symbol id="ems-icon-records" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 11h8m-8 4h8m-8 4h5"/></symbol>
 <symbol id="ems-icon-medical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 13h3v6H4a1 1 0 0 1-1-1zm18 0h-3v6h2a1 1 0 0 0 1-1zm-3 6c0 2-2 3-5 3m-1-14v7m-3.5-3.5h7"/></symbol>
 <symbol id="ems-icon-pin" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.4a7.7 7.7 0 0 0-7.7 7.7C4.3 14.8 12 23 12 23s7.7-8.2 7.7-13.9A7.7 7.7 0 0 0 12 1.4Zm0 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z"/></symbol>
@@ -1189,13 +1191,22 @@ if ("serviceWorker" in navigator) {
 </div>
 </section>
 <nav class="ems-bottom-nav" aria-label="화면 이동">
-    <a href="#emsHome"><span aria-hidden="true">⌂</span><span>홈</span></a>
-    <button type="button" id="transportRefusalButton" aria-haspopup="dialog">
-        <svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-records"></use></svg>
-        <span>이송거부동의서</span>
+    <a href="#emsHome" class="ems-nav-item">
+        <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-home"></use></svg>
+        <span class="ems-nav-label">홈</span>
+    </a>
+    <button type="button" id="transportRefusalButton" aria-haspopup="dialog" class="ems-nav-item">
+        <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-records"></use></svg>
+        <span class="ems-nav-label">이송거부동의서</span>
     </button>
-    <a href="#resultsHeading"><span aria-hidden="true">✚</span><span>병원검색</span></a>
-    <button type="button" id="medicalDirectionButton" aria-haspopup="dialog"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-medical"></use></svg><span>의료지도</span></button>
+    <a href="#resultsHeading" class="ems-nav-item">
+        <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-hospital-search"></use></svg>
+        <span class="ems-nav-label">병원검색</span>
+    </a>
+    <button type="button" id="medicalDirectionButton" aria-haspopup="dialog" class="ems-nav-item">
+        <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-medical"></use></svg>
+        <span class="ems-nav-label">의료지도</span>
+    </button>
 </nav>
 <dialog id="emsSettingsDialog" class="ems-dialog" aria-labelledby="emsSettingsTitle">
     <h2 id="emsSettingsTitle">설정</h2>

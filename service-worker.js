@@ -1,11 +1,11 @@
-const CACHE_NAME = "smart-ems-v27";
+const CACHE_NAME = "smart-ems-v28";
 
 const APP_FILES = [
     "./",
     "./index.html",
     "./manifest.json",
     "./radiation-institutions.js",
-    "./ems-blue.css"
+    "./ems-blue.css?v=28"
 ];
 
 self.addEventListener("install", function(event) {

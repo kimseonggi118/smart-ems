@@ -325,7 +325,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     border-radius: 16px;
     background: #fff;
 }
-.ems-bottom-nav > :is(a, button) {
+.ems-bottom-nav .ems-nav-item {
     display: grid;
     grid-template-rows: 21px 13px;
     align-content: center;
@@ -338,18 +338,18 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     background: transparent;
     color: #20528c;
     text-decoration: none;
+}
+.ems-bottom-nav .ems-nav-icon {
+    display: block;
+    width: 21px;
+    height: 21px;
+}
+.ems-bottom-nav .ems-nav-label {
+    display: block;
     font-size: 11px;
     font-weight: 700;
     line-height: 13px;
     white-space: nowrap;
-}
-.ems-bottom-nav > :is(a, button) > :first-child {
-    display: grid;
-    place-items: center;
-    width: 21px;
-    height: 21px;
-    font-size: 21px;
-    line-height: 1;
 }
 @media (max-width: 500px) {
     .ems-bottom-nav { position: sticky; bottom: 0; z-index: 5; }
