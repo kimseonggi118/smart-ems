@@ -770,6 +770,23 @@
     }
 
 }        
+#radiationResults .recommend-info p {
+    margin: 5px 0;
+}
+
+#radiationResults [data-radiation-address] {
+    margin: 8px 0;
+}
+
+.radiation-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.radiation-actions .button {
+    min-width: 0;
+}
+
     </style>
 </head>
 
@@ -972,7 +989,7 @@ if ("serviceWorker" in navigator) {
 
 <button
     class="symptom"
-    onclick="selectSymptom('화학방사선', this)">
+    onclick="selectSymptom('화학방사선', this); if (currentHospitalTab === 'search') changeHospitalTab('recommend')">
     <span class="symptom-icon">☣️</span>
     <span>화학물질·방사선</span>
 </button>
@@ -1271,6 +1288,31 @@ if ("serviceWorker" in navigator) {
     </article>
 </template>
 
+<section id="radiationResults" aria-label="방사선비상진료기관" hidden>
+    <div class="recommend-info">
+        <strong>전국 방사선비상진료기관</strong>
+        <p id="radiationDistanceStatus" role="status"></p>
+        <p>이송 전 기관에 연락해 방사선 비상진료 수용 여부를 확인해 주세요.</p>
+        <a href="https://www.kirams.re.kr/nremc/conts/102002000000000.do"
+           target="_blank" rel="noopener noreferrer">한국원자력의학원 지정기관 현황</a>
+    </div>
+    <div id="radiationHospitalList"></div>
+</section>
+<template id="radiationHospitalCard">
+    <article class="recommend-card">
+        <div class="recommend-name" data-radiation-name></div>
+        <div class="recommend-tags">
+            <span class="recommend-tag" data-radiation-tier></span>
+            <span class="recommend-tag" data-radiation-distance hidden></span>
+        </div>
+        <div class="arrival-sub" data-radiation-address></div>
+        <div class="recommend-actions radiation-actions">
+            <a class="button call" data-radiation-phone>기관 전화</a>
+            <button type="button" class="button map" data-radiation-route>T맵 길찾기</button>
+        </div>
+    </article>
+</template>
+
 <div class="recommend-info" id="recommendInfo">
     ℹ️ 환자 상태, 병원 진료 역량, 실시간 수용 정보 및 이동거리를 종합하여 표시합니다.
 </div>
@@ -1295,6 +1337,7 @@ if ("serviceWorker" in navigator) {
 
 </div>
 
+<script src="./radiation-institutions.js"></script>
 <script>
 
 /* ==============================
@@ -1559,6 +1602,10 @@ emergencyMessages:
 
 }
 async function loadNearbyHospitals() {
+    if (selectedSymptom === "화학방사선") {
+        renderRadiationHospitals();
+    }
+
 
     if (
         userLatitude === null ||
@@ -1852,9 +1899,8 @@ function changeHospitalTab(tab) {
     const searching = tab === "search";
     document.getElementById("hospitalSearchTab").classList.toggle("active", searching);
     document.getElementById("hospitalSearchPanel").hidden = !searching;
-    document.getElementById("hospitalList").hidden = searching;
-    info.hidden = searching;
-    if (searching) return;
+    updateHospitalResultVisibility();
+    if (searching || selectedSymptom === "화학방사선") return;
 
     if (tab === "near") {
 
@@ -2334,6 +2380,13 @@ async function selectSymptom(
 if (button) {
     button.classList.add("active");
 }
+    updateHospitalResultVisibility();
+    if (symptom === "화학방사선") {
+        document.getElementById("summarySymptom").textContent = "☣️ 화학물질·방사선";
+        renderRadiationHospitals();
+        return;
+    }
+
     if (
     userLatitude !== null &&
     userLongitude !== null &&
@@ -2580,10 +2633,9 @@ if (symptom === "심뇌혈관") {
     });
 
 }
-    showHospitals(
-        filteredHospitals,
-        symptom
-    );
+    if (selectedSymptom === symptom) {
+        showHospitals(filteredHospitals, symptom);
+    }
 
 }
 
@@ -2591,6 +2643,52 @@ if (symptom === "심뇌혈관") {
 /* ==============================
    병원 표시
 ============================== */
+
+function updateHospitalResultVisibility() {
+    const searching = currentHospitalTab === "search";
+    const radiation = selectedSymptom === "화학방사선";
+    document.getElementById("radiationResults").hidden = searching || !radiation;
+    document.getElementById("hospitalList").hidden = searching || radiation;
+    document.getElementById("recommendInfo").hidden = searching || radiation;
+}
+
+function renderRadiationHospitals() {
+    const list = document.getElementById("radiationHospitalList");
+    const template = document.getElementById("radiationHospitalCard");
+    const hasPosition = Number.isFinite(userLatitude) && Number.isFinite(userLongitude);
+    const institutions = radiationInstitutions.map(institution => ({
+        ...institution,
+        distance: hasPosition
+            ? calculateDistance(userLatitude, userLongitude, institution.lat, institution.lon)
+            : null
+    }));
+    if (hasPosition) {
+        institutions.sort((a, b) => a.distance - b.distance);
+    }
+
+    document.getElementById("radiationDistanceStatus").textContent = hasPosition
+        ? `지정기관 ${institutions.length}곳 · 현재 위치에서 직선거리순`
+        : `지정기관 ${institutions.length}곳 · 위치 확인 후 거리순으로 정렬됩니다.`;
+
+    const cards = document.createDocumentFragment();
+    for (const institution of institutions) {
+        const card = template.content.cloneNode(true);
+        card.querySelector("[data-radiation-name]").textContent = institution.name;
+        card.querySelector("[data-radiation-tier]").textContent = institution.tier + "차 지정기관";
+        card.querySelector("[data-radiation-address]").textContent = institution.address;
+        const distance = card.querySelector("[data-radiation-distance]");
+        if (institution.distance !== null) {
+            distance.textContent = "직선 " + institution.distance.toFixed(1) + " km";
+            distance.hidden = false;
+        }
+        card.querySelector("[data-radiation-phone]").href = "tel:" + institution.phone;
+        card.querySelector("[data-radiation-route]").addEventListener("click", () => {
+            openTmap(institution.name, institution.lat, institution.lon);
+        });
+        cards.append(card);
+    }
+    list.replaceChildren(cards);
+}
 
 let mouHospitalNames = new Set();
 
