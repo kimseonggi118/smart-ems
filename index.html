@@ -1183,8 +1183,8 @@ if ("serviceWorker" in navigator) {
 </section>
 <nav class="ems-bottom-nav" aria-label="화면 이동">
     <a href="#emsHome"><span aria-hidden="true">⌂</span>홈</a>
-    <a href="#patientInformation"><span aria-hidden="true">▤</span>환자정보</a>
     <a href="#resultsHeading"><span aria-hidden="true">✚</span>병원검색</a>
+    <button type="button" id="transportRefusalButton" aria-haspopup="dialog"><span aria-hidden="true">▤</span>이송거부동의서</button>
     <button type="button" id="medicalDirectionButton" aria-haspopup="dialog"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-medical"></use></svg>의료지도</button>
 </nav>
 <dialog id="emsSettingsDialog" class="ems-dialog" aria-labelledby="emsSettingsTitle">
@@ -1195,6 +1195,11 @@ if ("serviceWorker" in navigator) {
         <button type="button" class="refresh" id="settingsHwaseongMode">화성소방대 고정 위치</button>
         <button type="button" class="refresh" id="changeWorkplaceButton">사업장 변경</button>
     </div>
+    <form method="dialog"><button type="submit" class="ems-dialog-close">닫기</button></form>
+</dialog>
+<dialog id="transportRefusalDialog" class="ems-dialog" aria-labelledby="transportRefusalTitle">
+    <h2 id="transportRefusalTitle">이송거부동의서</h2>
+    <p>이송거부동의서 양식은 준비 중입니다.</p>
     <form method="dialog"><button type="submit" class="ems-dialog-close">닫기</button></form>
 </dialog>
 <dialog id="medicalDirectionDialog" class="ems-dialog" aria-labelledby="medicalDirectionTitle">
@@ -3553,6 +3558,9 @@ document.getElementById("changeWorkplaceButton").addEventListener("click", () =>
     emsApp.hidden = true;
     document.getElementById("entryPanel").hidden = false;
     document.getElementById("workplaceHeading").focus();
+});
+document.getElementById("transportRefusalButton").addEventListener("click", () => {
+    document.getElementById("transportRefusalDialog").showModal();
 });
 document.getElementById("medicalDirectionButton").addEventListener("click", () => {
     document.getElementById("medicalDirectionDialog").showModal();
