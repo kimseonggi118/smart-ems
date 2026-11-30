@@ -241,31 +241,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     gap: 6px;
     align-items: start;
 }
-.hospital-result-card .recommend-top.has-hospital-photo {
-    grid-template-columns: clamp(76px, 23vw, 170px) minmax(0, 1fr) auto;
-}
-.hospital-result-card .hospital-photo {
-    grid-column: 1;
-    grid-row: 1 / 3;
-    height: 100%;
-    min-height: 94px;
-    width: 100%;
-    object-fit: cover;
-    border-radius: 7px;
-}
-.has-hospital-photo .rank-badge {
-    position: absolute;
-    top: 0;
-    left: 0;
-    min-width: 27px;
-    height: 27px;
-    border-radius: 7px 0 7px 0;
-}
 .hospital-result-card .recommend-main { grid-column: 2; }
 .hospital-result-card .recommend-score { grid-column: 3; font-size: 12px; }
 .hospital-metrics {
     display: grid;
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     padding-block: 5px;
@@ -350,11 +330,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     .ems-bottom-nav { position: sticky; bottom: 0; z-index: 5; }
     .hospital-result-card .recommend-name { font-size: clamp(13px, 3.9vw, 16px); white-space: normal; overflow-wrap: anywhere; }
 }
-@media (max-width: 355px) {
-    .hospital-result-card .recommend-top.has-hospital-photo { grid-template-columns: 64px minmax(0, 1fr) auto; }
-    .has-hospital-photo .hospital-metrics { grid-column: 1 / -1; }
-    .hospital-result-card .hospital-photo { grid-row: 1; min-height: 62px; }
-}
 
 .ems-icon-library { position: absolute; pointer-events: none; }
 .ems-icon { display: inline-block; width: 1.25em; height: 1.25em; flex: 0 0 auto; vertical-align: middle; }
@@ -382,7 +357,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .vital-prompt .ecg-icon { width: 36px; height: 30px; color: #216cbc; }
 .button .ems-icon { margin-inline-end: 3px; }
 .hospital-result-card .rank-badge { min-width: 40px; font-size: 12px; white-space: nowrap; }
-.has-hospital-photo .rank-badge { min-width: 46px; height: 29px; padding-inline: 3px; }
 .ems-bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ems-bottom-nav button {
     display: grid;
@@ -424,53 +398,3 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .location-pin .ems-icon { z-index: 1; width: 30px; height: 34px; }
 .location-shell .location .refresh { border-radius: 24px; white-space: nowrap; }
 .location-shell .location .refresh .ems-icon { margin-inline-end: 2px; }
-
-.hospital-photo {
-    position: relative;
-    display: grid;
-    overflow: hidden;
-    min-width: 0;
-    margin: 0;
-    border-radius: 7px;
-    background: #e8f0fc;
-}
-.hospital-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.hospital-photo figcaption {
-    position: absolute;
-    inset-inline: 3px;
-    bottom: 3px;
-    width: fit-content;
-    max-width: 100%;
-    padding: 2px 4px;
-    border-radius: 4px;
-    background: #f7faff;
-    color: #24496f;
-    font-size: 10px;
-    line-height: 1.1;
-}
-.hospital-directory-top {
-    display: grid;
-    grid-template-columns: clamp(70px, 22vw, 120px) minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-}
-.hospital-directory-top .hospital-photo {
-    aspect-ratio: 3 / 2;
-}
-.hospital-compact-row .hospital-photo {
-    width: 64px;
-    height: 44px;
-}
-.hospital-compact-row .hospital-row-rank {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    font-size: 11px;
-}

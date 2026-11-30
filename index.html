@@ -1221,12 +1221,8 @@ if ("serviceWorker" in navigator) {
 
 <template id="hospitalSearchCard">
     <article class="recommend-card">
-        <div class="hospital-directory-top">
-            <div>
-                <div class="recommend-name" data-hospital-name></div>
-                <div class="arrival-sub" data-hospital-address></div>
-            </div>
-        </div>
+        <div class="recommend-name" data-hospital-name></div>
+        <div class="arrival-sub" data-hospital-address></div>
         <div class="hospital-search-card-body">
             <div class="arrival-box">
                 <div class="box-title">예상 이동시간</div>
@@ -1253,16 +1249,12 @@ if ("serviceWorker" in navigator) {
 </section>
 <template id="radiationHospitalCard">
     <article class="recommend-card">
-        <div class="hospital-directory-top">
-            <div>
-                <div class="recommend-name" data-radiation-name></div>
-                <div class="recommend-tags">
-                    <span class="recommend-tag" data-radiation-tier></span>
-                    <span class="recommend-tag" data-radiation-distance hidden></span>
-                </div>
-                <div class="arrival-sub" data-radiation-address></div>
-            </div>
+        <div class="recommend-name" data-radiation-name></div>
+        <div class="recommend-tags">
+            <span class="recommend-tag" data-radiation-tier></span>
+            <span class="recommend-tag" data-radiation-distance hidden></span>
         </div>
+        <div class="arrival-sub" data-radiation-address></div>
         <div class="recommend-actions radiation-actions">
             <a class="button call" data-radiation-phone><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-phone"></use></svg> 기관 전화</a>
             <button type="button" class="button map" data-radiation-route><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-route"></use></svg> 길 안내</button>
@@ -1294,6 +1286,7 @@ if ("serviceWorker" in navigator) {
     <div class="ems-dialog-options">
         <button type="button" class="refresh" id="settingsGpsMode">구급대원 GPS</button>
         <button type="button" class="refresh" id="settingsHwaseongMode">화성소방대 고정 위치</button>
+        <button type="button" class="refresh" id="changeWorkplaceButton">사업장 변경</button>
     </div>
     <form method="dialog"><button type="submit" class="ems-dialog-close">닫기</button></form>
 </dialog>
@@ -2627,7 +2620,6 @@ function renderRadiationHospitals() {
     const cards = document.createDocumentFragment();
     for (const institution of institutions) {
         const card = template.content.cloneNode(true);
-        card.querySelector(".hospital-directory-top").prepend(createHospitalPhoto(institution.name));
         card.querySelector("[data-radiation-name]").textContent = institution.name;
         card.querySelector("[data-radiation-tier]").textContent = institution.tier + "차 지정기관";
         card.querySelector("[data-radiation-address]").textContent = institution.address;
@@ -2646,56 +2638,6 @@ function renderRadiationHospitals() {
 }
 
 let mouHospitalNames = new Set();
-
-const hospitalPhotos = new Map([
-    // Ajou University Digital History Museum.
-    ["아주대학교병원", "ajou-hospital-preview.webp"],
-    // Medical Korea: https://www.medicalkorea.or.kr/en/mostvisitedmedicalinstitutions/view?medicalProviderNo=47
-    ["한림대학교동탄성심병원", "dongtan-hospital.webp"],
-    // https://www.cmcvincent.or.kr/page/board/news/535285
-    ["가톨릭대학교성빈센트병원", "st-vincent-hospital.webp"],
-    ["성빈센트병원", "st-vincent-hospital.webp"],
-    // https://www.irobotnews.com/news/articleView.html?idxno=34601
-    ["한림대학교성심병원", "hallym-sacred-heart-hospital.webp"],
-    // https://www.fntimes.com/html/view.php?ud=202410291018352369892e2583cc_18
-    ["동수원병원", "dongsuwon-hospital.webp"],
-    ["녹산의료재단동수원병원", "dongsuwon-hospital.webp"],
-    ["의료법인녹산의료재단동수원병원", "dongsuwon-hospital.webp"],
-    // https://keenus16.cafe24.com/page/gallery.php
-    ["화성중앙종합병원", "hwaseong-central-hospital.webp"],
-    ["의료법인은혜와감사의료재단화성중앙종합병원", "hwaseong-central-hospital.webp"],
-    // https://www.ohmynews.com/NWS_Web/View/img_pg.aspx?CNTN_CD=IE001182954
-    ["국군수도병원", "armed-forces-capital-hospital.webp"]
-]);
-
-function createHospitalPhoto(name) {
-    const file = hospitalPhotos.get(name.replace(/\s+/g, ""));
-    const frame = document.createElement("figure");
-    frame.className = "hospital-photo";
-    const image = document.createElement("img");
-    image.width = 480;
-    image.height = 320;
-    image.loading = "lazy";
-    image.decoding = "async";
-    frame.append(image);
-
-    function showRepresentativeImage() {
-        image.src = "./icons/hospital-placeholder.webp";
-        image.alt = "";
-        const caption = document.createElement("figcaption");
-        caption.textContent = "대표 이미지";
-        frame.append(caption);
-    }
-
-    if (file) {
-        image.addEventListener("error", showRepresentativeImage, { once: true });
-        image.src = "./icons/" + file;
-        image.alt = name + " 전경";
-    } else {
-        showRepresentativeImage();
-    }
-    return frame;
-}
 
 function showHospitals(
     hospitals,
@@ -3199,7 +3141,7 @@ const hasEstimatedDistance = tmapRoadDistanceMeters != null;
 card.classList.add("hospital-result-card");
 card.innerHTML = `
 
-    <div class="recommend-top has-hospital-photo">
+    <div class="recommend-top">
 
         <div class="rank-badge ${rankClass}">
             ${rank}순위
@@ -3450,7 +3392,6 @@ ${
             `;
 
 
-            card.querySelector(".recommend-top").prepend(createHospitalPhoto(hospitalName));
             if (index === 0) {
                 list.append(card);
                 return;
@@ -3467,9 +3408,7 @@ ${
             const arrival = document.createElement("span");
             arrival.className = "hospital-row-time";
             arrival.textContent = tmapMinutes !== null ? tmapMinutes + "분" : "";
-            const thumbnail = createHospitalPhoto(hospitalName);
-            thumbnail.append(position);
-            summary.append(thumbnail, hospitalTitle, arrival);
+            summary.append(position, hospitalTitle, arrival);
             expandable.append(summary, card);
             list.append(expandable);
 
@@ -3590,7 +3529,6 @@ async function renderHospitalSearchResult(item, position, signal) {
     const name = value("dutyName");
     if (!name) return;
     const card = document.getElementById("hospitalSearchCard").content.cloneNode(true);
-    card.querySelector(".hospital-directory-top").prepend(createHospitalPhoto(name));
     const title = card.querySelector("[data-hospital-name]");
     title.textContent = name;
     if (mouHospitalNames.has(name.replace(/\s+/g, ""))) {
@@ -3777,6 +3715,12 @@ document.getElementById("settingsGpsMode").addEventListener("click", () => {
 document.getElementById("settingsHwaseongMode").addEventListener("click", () => {
     settingsDialog.close();
     document.getElementById("hwaseongModeButton").click();
+});
+document.getElementById("changeWorkplaceButton").addEventListener("click", () => {
+    settingsDialog.close();
+    emsApp.hidden = true;
+    document.getElementById("entryPanel").hidden = false;
+    document.getElementById("workplaceHeading").focus();
 });
 document.getElementById("medicalDirectionButton").addEventListener("click", () => {
     document.getElementById("medicalDirectionDialog").showModal();
