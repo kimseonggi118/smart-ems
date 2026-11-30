@@ -77,19 +77,21 @@ body {
 }
 .workplace-progress li { padding: 9px 4px; }
 .workplace-progress [aria-current="step"] { border-radius: 40px; background: var(--ems-blue); color: #fff; font-weight: 800; }
+.workplace-list { display: grid; gap: 8px; margin-bottom: 16px; list-style: none; }
 .workplace-option {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     padding: 14px;
-    margin-bottom: 16px;
     border: 1px solid var(--ems-blue);
     border-radius: 12px;
     background: #eaf2ff;
 }
 .workplace-option strong, .workplace-option small { display: block; }
 .workplace-option small { margin-top: 3px; color: #435e82; }
+.workplace-pending { border-color: var(--ems-line); background: #f5f8fd; color: #405570; }
+.workplace-pending span { font-size: 12px; white-space: nowrap; }
 .workplace-check { color: var(--ems-blue); font-weight: 900; }
 
 #emsApp .card, .patient-summary-card, .recommend-card, .hospital-results {

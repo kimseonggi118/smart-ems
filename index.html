@@ -818,10 +818,16 @@ if ("serviceWorker" in navigator) {
             <li>시스템 이용</li>
         </ol>
         <h2 id="workplaceHeading" tabindex="-1">사업장 선택</h2>
-        <div class="workplace-option">
-            <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
-            <span class="workplace-check" aria-label="선택됨">✓</span>
-        </div>
+        <ul class="workplace-list" aria-label="사업장 목록">
+            <li class="workplace-option">
+                <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
+                <span class="workplace-check" aria-label="선택됨">✓</span>
+            </li>
+            <li class="workplace-option workplace-pending"><strong>기흥소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending"><strong>평택소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending"><strong>천안소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending"><strong>온양소방대</strong><span>준비 중</span></li>
+        </ul>
         <button type="button" class="refresh" id="selectHwaseong">선택 완료</button>
     </section>
 </main>
