@@ -315,7 +315,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 .ems-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     margin-top: 10px;
     padding: 5px 10px;
@@ -323,16 +323,32 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     border-radius: 16px;
     background: #fff;
 }
-.ems-bottom-nav a {
+.ems-bottom-nav > :is(a, button) {
     display: grid;
-    place-items: center;
+    grid-template-rows: 21px 13px;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
     min-height: 44px;
-    text-decoration: none;
+    padding: 2px 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
     color: #20528c;
+    text-decoration: none;
     font-size: 11px;
     font-weight: 700;
+    line-height: 13px;
+    white-space: nowrap;
 }
-.ems-bottom-nav a span { font-size: 21px; line-height: 1; }
+.ems-bottom-nav > :is(a, button) > :first-child {
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    font-size: 21px;
+    line-height: 1;
+}
 @media (max-width: 500px) {
     .ems-bottom-nav { position: sticky; bottom: 0; z-index: 5; }
     .hospital-result-card .recommend-name { font-size: clamp(13px, 3.9vw, 16px); white-space: normal; overflow-wrap: anywhere; }
@@ -364,19 +380,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .vital-prompt .ecg-icon { width: 36px; height: 30px; color: #216cbc; }
 .button .ems-icon { margin-inline-end: 3px; }
 .hospital-result-card .rank-badge { min-width: 40px; font-size: 12px; white-space: nowrap; }
-.ems-bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ems-bottom-nav button {
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: #20528c;
-    font-size: 11px;
-    font-weight: 700;
-}
-.ems-bottom-nav button .ems-icon { width: 21px; height: 21px; }
 .ems-dialog {
     width: min(92vw, 400px);
     margin: auto;
@@ -409,6 +412,4 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .mode-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .mode-switch .ems-icon { width: 20px; height: 20px; }
 
-#transportRefusalButton { align-content: center; gap: 2px; padding: 2px 0; color: #174f7c; }
-#transportRefusalButton span { line-height: 1.1; }
 #transportRefusalDialog p { margin-bottom: 12px; }
