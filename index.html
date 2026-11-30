@@ -1123,8 +1123,6 @@ if ("serviceWorker" in navigator) {
                    required maxlength="100">
             <button type="submit" class="refresh">검색</button>
         </form>
-        <a href="https://www.e-gen.or.kr/egen/search_hospital.do"
-           target="_blank" rel="noopener noreferrer">E-Gen에서 병원 찾기</a>
     </div>
     <p id="hospitalSearchStatus" class="recommend-info" role="status" hidden></p>
     <div id="hospitalSearchResults"></div>
@@ -3465,10 +3463,10 @@ async function searchHospitals(name, page) {
         });
         if (!response.ok) {
             setHospitalSearchStatus(response.status === 503
-                ? "앱에서 병원을 검색하려면 데이터 연동이 필요합니다. 위 E-Gen 링크에서 검색할 수 있습니다."
+                ? "병원 검색 서비스에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."
                 : response.status === 429
                     ? "검색 요청이 많습니다. 잠시 후 다시 시도해 주세요."
-                    : "병원 정보를 불러오지 못했습니다. 위 E-Gen 링크에서 직접 검색할 수 있습니다.");
+                    : "병원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
             return;
         }
         const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
@@ -3493,7 +3491,7 @@ async function searchHospitals(name, page) {
         for (const item of items) renderHospitalSearchResult(item, position, request.signal);
     } catch {
         if (!request.signal.aborted) {
-            setHospitalSearchStatus("병원 정보를 불러오지 못했습니다. 위 E-Gen 링크에서 직접 검색할 수 있습니다.");
+            setHospitalSearchStatus("병원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
         }
     }
 }
