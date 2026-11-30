@@ -424,3 +424,53 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .location-pin .ems-icon { z-index: 1; width: 30px; height: 34px; }
 .location-shell .location .refresh { border-radius: 24px; white-space: nowrap; }
 .location-shell .location .refresh .ems-icon { margin-inline-end: 2px; }
+
+.hospital-photo {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    min-width: 0;
+    margin: 0;
+    border-radius: 7px;
+    background: #e8f0fc;
+}
+.hospital-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.hospital-photo figcaption {
+    position: absolute;
+    inset-inline: 3px;
+    bottom: 3px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: #f7faff;
+    color: #24496f;
+    font-size: 10px;
+    line-height: 1.1;
+}
+.hospital-directory-top {
+    display: grid;
+    grid-template-columns: clamp(70px, 22vw, 120px) minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+.hospital-directory-top .hospital-photo {
+    aspect-ratio: 3 / 2;
+}
+.hospital-compact-row .hospital-photo {
+    width: 64px;
+    height: 44px;
+}
+.hospital-compact-row .hospital-row-rank {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+}
