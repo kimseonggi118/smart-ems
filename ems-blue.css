@@ -410,3 +410,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .mode-switch .ems-icon { width: 20px; height: 20px; }
 
 .burn-specialty-tag { display: inline-block; background: #fff0de; color: #7b3f00; white-space: nowrap; }
+
+.burn-detail-links { display: grid; gap: 5px; margin-bottom: 8px; }
+.burn-detail-links a { width: fit-content; color: #104983; font-weight: 700; }
