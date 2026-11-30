@@ -2503,12 +2503,12 @@ let mouHospitalNames = new Set();
 
 // HIRA specialty hospital register (2026-08-28): https://www.data.go.kr/data/15051054/fileData.do
 const designatedBurnHospitals = [
-    { hpid: "A1100038", hiraId: "JDQ4MTg4MSM1MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ5OSQzNjEwMDIjNzEjJDEjJDgjJDgz", name: "한림대학교한강성심병원", address: "서울특별시 영등포구 버드나루로7길 12", phone: "02-2639-5114", lat: 37.5234667, lon: 126.9103300 },
-    { hpid: "A1122381", hiraId: "JDQ4MTg4MSM1MSMkMSMkMCMkODkkMzgxMzUxIzExIyQyIyQ3IyQwMCQzNjEwMDIjNDEjJDEjJDgjJDgz", name: "베스티안서울병원", address: "서울특별시 성동구 왕십리로 382", phone: "02-3452-7575", lat: 37.5651103, lon: 127.0280198 },
-    { hpid: "A1200110", hiraId: "JDQ4MTAxMiM1MSMkMSMkMCMkOTkkMzgxMzUxIzIxIyQxIyQ1IyQwMyQ0NjEwMDIjNDEjJDEjJDQjJDgz", name: "베스티안부산병원", address: "부산광역시 북구 화명대로 1", phone: "051-332-7575", lat: 35.2355867, lon: 129.0086267 },
-    { hpid: "A2302011", hiraId: "33100250", name: "베스티안병원", address: "충청북도 청주시 흥덕구 오송읍 오송생명1로 191", phone: "043-910-7575", lat: 36.6364279, lon: 127.3216412 },
+    { hpid: "A1100038", name: "한림대학교한강성심병원", address: "서울특별시 영등포구 버드나루로7길 12", phone: "02-2639-5114", lat: 37.5234667, lon: 126.9103300 },
+    { hpid: "A1122381", name: "베스티안서울병원", address: "서울특별시 성동구 왕십리로 382", phone: "02-3452-7575", lat: 37.5651103, lon: 127.0280198 },
+    { hpid: "A1200110", name: "베스티안부산병원", address: "부산광역시 북구 화명대로 1", phone: "051-332-7575", lat: 35.2355867, lon: 129.0086267 },
+    { hpid: "A2302011", name: "베스티안병원", address: "충청북도 청주시 흥덕구 오송읍 오송생명1로 191", phone: "043-910-7575", lat: 36.6364279, lon: 127.3216412 },
     // Coordinates from the HIRA institution directory: https://amt.purpleo.kr/article/94732
-    { hpid: "A1300116", hiraId: "JDQ4MTYyMiM4MSMkMSMkMCMkOTkkMzgxMzUxIzIxIyQxIyQ5IyQ5OSQ0NjEwMDIjNzEjJDEjJDgjJDgz", name: "푸른병원", address: "대구광역시 중구 태평로 102", phone: "053-471-2800", lat: 35.875981, lon: 128.588950 }
+    { hpid: "A1300116", name: "푸른병원", address: "대구광역시 중구 태평로 102", phone: "053-471-2800", lat: 35.875981, lon: 128.588950 }
 ];
 
 let burnLiveRequest;
@@ -2552,7 +2552,6 @@ function enrichBurnHospital(designated, existing, live) {
     return {
         ...existing,
         burnSpecialty: true,
-        burnDetail: designated,
         tmap: live?.routes.get(designated.hpid) ?? existing.tmap,
         realtime: Number.isInteger(reportedBeds) && reportedBeds >= 0
             ? { ...existing.realtime, emergencyBeds: reportedBeds }
@@ -3269,16 +3268,6 @@ ${
                         line-height:1.7;
                     "
                 >
-
-                    ${hospital.burnDetail ? `
-                        <div class="burn-detail-links">
-                            <p><strong>주소</strong> ${hospital.burnDetail.address}</p>
-                            <a href="https://www.hira.or.kr/ra/hosp/hospInfoAjax.do?ykiho=${encodeURIComponent(hospital.burnDetail.hiraId)}"
-                               target="_blank" rel="noopener noreferrer">심평원 병원 상세 정보 ↗</a>
-                            <a href="https://portal.nemc.or.kr:444/init.do?systemauth=02&amp;sytmidno=24&amp;menuflag=&amp;linkurl="
-                               target="_blank" rel="noopener noreferrer">응급의료 업무포털 (로그인 필요) ↗</a>
-                        </div>
-                    ` : ""}
 
               ${
     hospital.emergencyMessages &&
