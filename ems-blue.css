@@ -482,3 +482,38 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
         clip-path: inset(50%);
     }
 }
+
+.hospital-result-card .recommend-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hospital-result-card .heli-action { grid-column: 1 / -1; }
+.recommend-actions .outreach-button { background: #fff5e7; border: 1px solid #d88420; color: #804500; }
+.outreach-badge {
+    display: inline-block;
+    margin-inline-start: 5px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: #e9eef5;
+    color: #435976;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.outreach-badge[hidden] { display: none; }
+.outreach-badge[data-status="confirmed"] { background: #dff4e8; color: #126340; }
+.outreach-badge[data-status="rejected"] { background: #fce4e5; color: #a62428; }
+.outreach-badge[data-status="pending"] { background: #ffedcf; color: #784000; }
+#outreachHospitalName { font-weight: 800; margin-bottom: 12px; }
+#outreachForm fieldset { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+#outreachForm legend { margin-bottom: 6px; }
+.outreach-options, .outreach-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.outreach-options label { display: grid; position: relative; cursor: pointer; color: var(--status-color); }
+.outreach-options input { position: absolute; opacity: 0; }
+.outreach-options span { text-align: center; border-radius: 10px; padding: 16px 3px; background: #edf2f8; font-weight: 800; }
+.outreach-options input:focus-visible + span { outline: 2px solid #124a8a; }
+.outreach-options input:checked + span { background: var(--status-color); color: white; }
+.outreach-confirmed { --status-color: #0b7249; }
+.outreach-rejected { --status-color: #b5232c; }
+.outreach-pending { --status-color: #895200; }
+.outreach-unreachable { --status-color: #526783; }
+#outreachReasons label { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+#outreachForm textarea { width: 100%; margin-bottom: 10px; padding: 8px; border: 1px solid #c6d2e1; border-radius: 8px; font: inherit; resize: vertical; }
+.outreach-footer .outreach-save { background: #164c88; color: white; font-weight: 800; }

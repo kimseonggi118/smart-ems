@@ -753,7 +753,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=30">
+    <link rel="stylesheet" href="./ems-blue.css?v=31">
 </head>
 
 <script>
@@ -1203,6 +1203,29 @@ if ("serviceWorker" in navigator) {
         <span class="ems-nav-label">의료지도</span>
     </button>
 </nav>
+<dialog id="outreachDialog" class="ems-dialog" aria-labelledby="outreachTitle">
+    <h2 id="outreachTitle">병원 섭외 결과</h2>
+    <p id="outreachHospitalName"></p>
+    <form id="outreachForm">
+        <fieldset class="outreach-options"><legend>섭외 결과를 선택해 주세요.</legend><label class="outreach-confirmed"><input type="radio" name="result" value="confirmed" required><span>수용 확정</span></label>
+<label class="outreach-rejected"><input type="radio" name="result" value="rejected" required><span>수용 거절</span></label>
+<label class="outreach-pending"><input type="radio" name="result" value="pending" required><span>회신 대기</span></label>
+<label class="outreach-unreachable"><input type="radio" name="result" value="unreachable" required><span>연락 불가</span></label>
+</fieldset>
+        <fieldset id="outreachReasons" hidden disabled><legend>거절 사유</legend><label><input type="radio" name="reason" value="병상 부족" required> 병상 부족</label>
+<label><input type="radio" name="reason" value="전문의 부재" required> 전문의 부재</label>
+<label><input type="radio" name="reason" value="수술 및 시술 불가" required> 수술 및 시술 불가</label>
+<label><input type="radio" name="reason" value="해당 질환 진료 불가" required> 해당 질환 진료 불가</label>
+<label><input type="radio" name="reason" value="사유 미고지" required> 사유 미고지</label>
+<label><input type="radio" name="reason" value="기타" required> 기타</label>
+</fieldset>
+        <textarea name="note" aria-label="특이사항" placeholder="특이사항 (선택 입력)" maxlength="500" rows="2"></textarea>
+        <div class="outreach-footer">
+            <button type="button" id="outreachClose" class="ems-dialog-close">닫기</button>
+            <button type="submit" class="ems-dialog-close outreach-save">결과 저장</button>
+        </div>
+    </form>
+</dialog>
 <dialog id="emsSettingsDialog" class="ems-dialog" aria-labelledby="emsSettingsTitle">
     <h2 id="emsSettingsTitle">설정</h2>
     <p>병원 검색 기준 위치를 선택하세요.</p>
@@ -2517,6 +2540,36 @@ function renderRadiationHospitals() {
 
 let mouHospitalNames = new Set();
 
+const outreachResults = new Map();
+const outreachLabels = {confirmed: "수용 확정", rejected: "수용 거절", pending: "회신 대기", unreachable: "연락 불가", uncontacted: "미섭외"};
+const outreachDialog = document.getElementById("outreachDialog");
+const outreachForm = document.getElementById("outreachForm");
+const outreachReasons = document.getElementById("outreachReasons");
+
+function updateOutreachReasons() {
+    const rejected = outreachForm.elements.result.value === "rejected";
+    outreachReasons.disabled = outreachReasons.hidden = !rejected;
+}
+
+function updateOutreachBadge(badge) {
+    const result = outreachResults.get(badge.dataset.outreachHospital)?.result ?? "uncontacted";
+    badge.dataset.status = result;
+    badge.textContent = outreachLabels[result];
+    badge.hidden = result === "uncontacted" && !badge.closest("summary");
+}
+
+outreachForm.addEventListener("change", updateOutreachReasons);
+document.getElementById("outreachClose").addEventListener("click", () => outreachDialog.close());
+outreachForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const hospitalId = outreachDialog.dataset.hospitalId;
+    outreachResults.set(hospitalId, Object.fromEntries(new FormData(outreachForm)));
+    for (const badge of document.querySelectorAll("[data-outreach-hospital]")) {
+        if (badge.dataset.outreachHospital === hospitalId) updateOutreachBadge(badge);
+    }
+    outreachDialog.close();
+});
+
 function showHospitals(
     hospitals,
     symptom,
@@ -3073,13 +3126,25 @@ ${
                     <div class="recommend-actions">
 
                         ${phoneButton}
+                        <button type="button" class="button outreach-button" aria-haspopup="dialog">결과 입력</button>
+                        <button
+                            class="button map"
+                            onclick="openTmap(
+                                '${hospitalName.replace(/'/g, "\\'")}',
+                                ${hospital.lat},
+                                ${hospital.lon}
+                            )"
+                        >
+                            <svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-route"></use></svg> 길 안내
+                        </button>
+
                         ${
     tmapMinutes !== null &&
     tmapMinutes >= 30
 
         ? `
             <a
-                class="button"
+                class="button heli-action"
                 href="tel:01029610587"
                 style="
                     background:#ff8a00;
@@ -3092,17 +3157,6 @@ ${
 
         : ""
 }
-
-                        <button
-                            class="button map"
-                            onclick="openTmap(
-                                '${hospitalName.replace(/'/g, "\\'")}',
-                                ${hospital.lat},
-                                ${hospital.lon}
-                            )"
-                        >
-                            <svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-route"></use></svg> 길 안내
-                        </button>
 
                         <button
                             class="button detail-btn"
@@ -3202,6 +3256,26 @@ ${
             `;
 
 
+            const hospitalId = String(hospital.hpid || hospitalName);
+            const badge = document.createElement("span");
+            badge.className = "outreach-badge";
+            badge.dataset.outreachHospital = hospitalId;
+            card.querySelector(".recommend-name").append(badge);
+            updateOutreachBadge(badge);
+            card.querySelector(".outreach-button").addEventListener("click", () => {
+                const saved = outreachResults.get(hospitalId);
+                outreachDialog.dataset.hospitalId = hospitalId;
+                document.getElementById("outreachHospitalName").textContent = hospitalName;
+                outreachForm.reset();
+                if (saved) {
+                    outreachForm.elements.result.value = saved.result;
+                    outreachForm.elements.reason.value = saved.reason ?? "";
+                    outreachForm.elements.note.value = saved.note;
+                }
+                updateOutreachReasons();
+                outreachDialog.showModal();
+            });
+
             if (index === 0) {
                 list.append(card);
                 return;
@@ -3219,6 +3293,7 @@ ${
             arrival.className = "hospital-row-time";
             arrival.textContent = tmapMinutes !== null ? tmapMinutes + "분" : "";
             summary.append(position, hospitalTitle, arrival);
+            updateOutreachBadge(hospitalTitle.querySelector(".outreach-badge"));
             expandable.append(summary, card);
             list.append(expandable);
 
