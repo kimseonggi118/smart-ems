@@ -1332,86 +1332,90 @@ function refreshLocation() {
 
 
 
-function getLocation() {
+let recentGpsPosition;
+let gpsRequestId = 0;
+const gpsCacheMs = 15_000;
+const maxGpsAccuracyMeters = 250;
+const gpsReloadDistanceKm = 0.075;
 
-    const status =
-        document.getElementById(
-            "locationStatus"
-        );
+function getLocation(resetOrigin = false) {
+    const requestId = ++gpsRequestId;
+    const status = document.getElementById("locationStatus");
+    const detail = document.getElementById("locationDetail");
+    const isCurrent = () => requestId === gpsRequestId && currentLocationMode === "ems";
+    let best;
+    let finished = 0;
+    let confirmed = false;
 
-    const detail =
-        document.getElementById(
-            "locationDetail"
-        );
-
-
-    if (!navigator.geolocation) {
-
-        status.innerText =
-            "⚠️ 위치 기능을 사용할 수 없습니다.";
-
-        return;
-
+    function usable(position) {
+        return position && Date.now() - position.timestamp <= gpsCacheMs &&
+            position.coords.accuracy <= maxGpsAccuracyMeters &&
+            Number.isFinite(position.coords.latitude) && Number.isFinite(position.coords.longitude);
     }
 
-
-    status.innerText =
-        "📡 위치 확인 중...";
-
-    detail.innerText =
-        "GPS 정보를 가져오고 있습니다.";
-
-
-    navigator.geolocation.getCurrentPosition(
-
-        function(position) {
-
-            userLatitude =
-                position.coords.latitude;
-
-            userLongitude =
-                position.coords.longitude;
-
-            status.innerText =
-                "현재 GPS 위치";
-
-
-            detail.innerText =
-
-                "위도 "
-                +
-                userLatitude.toFixed(5)
-                +
-                " / 경도 "
-                +
-                userLongitude.toFixed(5);
+    function show(position, label) {
+        best = position;
+        const {latitude, longitude, accuracy} = position.coords;
+        const age = Math.max(0, Math.floor((Date.now() - position.timestamp) / 1000));
+        status.textContent = label;
+        detail.textContent = `위도 ${latitude.toFixed(5)} / 경도 ${longitude.toFixed(5)} · 정확도 약 ${Math.ceil(accuracy)}m · ${age}초 전`;
+        const moved = userLatitude === null || userLongitude === null ||
+            calculateDistance(userLatitude, userLongitude, latitude, longitude) >= gpsReloadDistanceKm;
+        if (moved || (!nearbyRequest && !hospitals.length)) {
+            userLatitude = latitude;
+            userLongitude = longitude;
             loadNearbyHospitals();
-
-        },
-
-
-        function(error) {
-
-            status.innerText =
-                "⚠️ 위치 확인 실패";
-
-            detail.innerText =
-                "브라우저의 위치 권한을 확인해주세요.";
-
-        },
-
-        {
-
-            enableHighAccuracy: true,
-
-            timeout: 10000,
-
-            maximumAge: 0
-
         }
+    }
 
-    );
+    function complete(position, highAccuracy, error) {
+        if (!isCurrent()) return;
+        finished++;
+        if (!confirmed && usable(position) && (!best || position.timestamp >= best.timestamp &&
+            (highAccuracy || position.coords.accuracy < best.coords.accuracy))) {
+            confirmed = highAccuracy;
+            recentGpsPosition = position;
+            show(position, highAccuracy ? "현재 GPS 위치" : "빠른 위치 · 정밀 갱신 중");
+        }
+        if (finished !== 2) return;
+        if (best) {
+            if (status.textContent !== "현재 GPS 위치") status.textContent = "최근 확인 위치 · 정밀 위치 미확인";
+        } else {
+            status.textContent = "⚠️ 위치 확인 실패";
+            detail.textContent = error?.code === 1 ? "브라우저의 위치 권한을 확인해주세요." : "정확한 위치를 받지 못했습니다. 갱신을 다시 눌러주세요.";
+        }
+    }
 
+    if (!navigator.geolocation) {
+        status.textContent = "⚠️ 위치 기능을 사용할 수 없습니다.";
+        detail.textContent = "";
+        return;
+    }
+
+    if (resetOrigin || (!usable(recentGpsPosition) && userLatitude !== null)) {
+        userLatitude = userLongitude = null;
+        nearbyRequest?.abort();
+        nearbyRequest = null;
+        nearbyHospitalPosition = undefined;
+        hospitals = [];
+        document.getElementById("hospitalList").replaceChildren();
+        setHospitalLoadingStatus("");
+    }
+
+    if (usable(recentGpsPosition)) {
+        show(recentGpsPosition, "최근 위치 · 갱신 중");
+    } else {
+        status.textContent = "📡 위치 확인 중...";
+        detail.textContent = "GPS 정보를 가져오고 있습니다.";
+    }
+
+    for (const highAccuracy of [false, true]) {
+        navigator.geolocation.getCurrentPosition(
+            position => complete(position, highAccuracy),
+            error => complete(null, highAccuracy, error),
+            {enableHighAccuracy:highAccuracy, timeout:highAccuracy ? 10000 : 2500, maximumAge:highAccuracy ? 0 : gpsCacheMs}
+        );
+    }
 }
 
 
@@ -3543,6 +3547,7 @@ document.getElementById("hwaseongModeButton")
 
         // 화성소방대 모드 저장
         currentLocationMode = "hwaseong";
+        gpsRequestId++;
         liveOutreach.mode("center");
 
         userLatitude = hwaseongPosition.lat;
@@ -3569,13 +3574,14 @@ document.getElementById("emsModeButton")
     .addEventListener("click", function() {
 
         // 구급대원 GPS 모드 저장
+        const switchedFromCenter = currentLocationMode !== "ems";
         currentLocationMode = "ems";
         liveOutreach.mode("field");
 
         document.getElementById("emsModeButton").setAttribute("aria-pressed", "true");
         document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "false");
 
-        getLocation();
+        getLocation(switchedFromCenter);
 
     });
     
