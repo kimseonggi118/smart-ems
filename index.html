@@ -1332,107 +1332,86 @@ function refreshLocation() {
 
 
 
-let recentGpsPosition;
-let gpsRequestId = 0;
-const gpsCacheMs = 15_000;
-const maxGpsAccuracyMeters = 250;
-const gpsReloadDistanceKm = 0.075;
+function getLocation() {
 
-function requestGpsPositions() {
-    if (!navigator.geolocation) return [];
-    return [false, true].map(highAccuracy => new Promise(resolve => {
-        navigator.geolocation.getCurrentPosition(
-            position => resolve({position, highAccuracy}),
-            error => resolve({error, highAccuracy}),
-            {enableHighAccuracy:highAccuracy, timeout:highAccuracy ? 15000 : 2500, maximumAge:highAccuracy ? 0 : gpsCacheMs}
+    const status =
+        document.getElementById(
+            "locationStatus"
         );
-    }));
-}
 
-function getLocation(resetOrigin = false) {
-    const requestId = ++gpsRequestId;
-    const status = document.getElementById("locationStatus");
-    const detail = document.getElementById("locationDetail");
-    const isCurrent = () => requestId === gpsRequestId && currentLocationMode === "ems";
-    let best;
-    let finished = 0;
-    let confirmed = false;
-    let permissionDenied = false;
+    const detail =
+        document.getElementById(
+            "locationDetail"
+        );
 
-    function usable(position) {
-        return position && Date.now() - position.timestamp <= gpsCacheMs &&
-            Number.isFinite(position.coords.accuracy) && position.coords.accuracy >= 0 &&
-            Number.isFinite(position.coords.latitude) && Number.isFinite(position.coords.longitude);
-    }
-
-    function show(position, label) {
-        best = position;
-        const {latitude, longitude, accuracy} = position.coords;
-        const age = Math.max(0, Math.floor((Date.now() - position.timestamp) / 1000));
-        const approximate = accuracy > maxGpsAccuracyMeters;
-        status.textContent = approximate ? "대략적인 위치 · 정밀 갱신 중" : label;
-        detail.textContent = `위도 ${latitude.toFixed(5)} / 경도 ${longitude.toFixed(5)} · 정확도 약 ${Math.ceil(accuracy)}m · ${age}초 전`;
-        if (approximate) return;
-        const moved = userLatitude === null || userLongitude === null ||
-            calculateDistance(userLatitude, userLongitude, latitude, longitude) >= gpsReloadDistanceKm;
-        if (moved || (!nearbyRequest && !hospitals.length)) {
-            userLatitude = latitude;
-            userLongitude = longitude;
-            loadNearbyHospitals();
-        }
-    }
-
-    function complete(position, highAccuracy, error) {
-        if (!isCurrent()) return;
-        finished++;
-        permissionDenied ||= error?.code === 1;
-        if (!confirmed && usable(position) &&
-            (!best || (highAccuracy && position.coords.accuracy <= maxGpsAccuracyMeters) ||
-                position.coords.accuracy < best.coords.accuracy)) {
-            confirmed = highAccuracy && position.coords.accuracy <= maxGpsAccuracyMeters;
-            recentGpsPosition = position;
-            show(position, highAccuracy ? "현재 GPS 위치" : "빠른 위치 · 정밀 갱신 중");
-        }
-        if (finished !== 2) return;
-        if (best) {
-            if (best.coords.accuracy > maxGpsAccuracyMeters) {
-                status.textContent = "대략적인 위치 · 병원 조회 대기";
-                detail.textContent += " · 정밀 위치를 켠 뒤 갱신해 주세요.";
-            } else if (!confirmed) {
-                status.textContent = "최근 확인 위치 · 정밀 위치 미확인";
-            }
-        } else {
-            status.textContent = "⚠️ 위치 확인 실패";
-            detail.textContent = permissionDenied ? "브라우저의 위치 권한을 확인해주세요." : "정확한 위치를 받지 못했습니다. 갱신을 다시 눌러주세요.";
-        }
-    }
 
     if (!navigator.geolocation) {
-        status.textContent = "⚠️ 위치 기능을 사용할 수 없습니다.";
-        detail.textContent = "";
+
+        status.innerText =
+            "⚠️ 위치 기능을 사용할 수 없습니다.";
+
         return;
+
     }
 
-    if (resetOrigin || (!usable(recentGpsPosition) && userLatitude !== null)) {
-        userLatitude = userLongitude = null;
-        nearbyRequest?.abort();
-        nearbyRequest = null;
-        nearbyHospitalPosition = undefined;
-        hospitals = [];
-        document.getElementById("hospitalList").replaceChildren();
-        setHospitalLoadingStatus("");
-    }
 
-    if (usable(recentGpsPosition)) {
-        show(recentGpsPosition, "최근 위치 · 갱신 중");
-    } else {
-        status.textContent = "📡 위치 확인 중...";
-        detail.textContent = "GPS 정보를 가져오고 있습니다.";
-    }
+    status.innerText =
+        "📡 위치 확인 중...";
 
-    for (const request of requestGpsPositions()) {
-        request.then(({position, highAccuracy, error}) => complete(position, highAccuracy, error));
-    }
+    detail.innerText =
+        "GPS 정보를 가져오고 있습니다.";
+
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            userLatitude =
+                position.coords.latitude;
+
+            userLongitude =
+                position.coords.longitude;
+
+            status.innerText =
+                "현재 GPS 위치";
+
+
+            detail.innerText =
+
+                "위도 "
+                +
+                userLatitude.toFixed(5)
+                +
+                " / 경도 "
+                +
+                userLongitude.toFixed(5);
+            loadNearbyHospitals();
+
+        },
+
+
+        function(error) {
+
+            status.innerText =
+                "⚠️ 위치 확인 실패";
+
+            detail.innerText =
+                "브라우저의 위치 권한을 확인해주세요.";
+
+        },
+
+        {
+
+            enableHighAccuracy: true,
+
+            timeout: 10000,
+
+            maximumAge: 0
+
+        }
+
+    );
+
 }
 
 
@@ -3559,38 +3538,47 @@ hospitalSearchNext.addEventListener("click", () => searchHospitals(hospitalSearc
    시작
 ============================== */
 
-const locationModeKey = "smart-ems-location-mode";
+document.getElementById("hwaseongModeButton")
+    .addEventListener("click", function() {
 
-function preferredLocationMode() {
-    try { return localStorage.getItem(locationModeKey) === "hwaseong" ? "hwaseong" : "ems"; }
-    catch { return "ems"; }
-}
+        // 화성소방대 모드 저장
+        currentLocationMode = "hwaseong";
+        liveOutreach.mode("center");
 
-function setLocationMode(mode) {
-    const switchedFromCenter = currentLocationMode === "hwaseong" && mode === "ems";
-    currentLocationMode = mode;
-    try { localStorage.setItem(locationModeKey, mode); } catch { /* Storage is optional. */ }
-
-    const center = mode === "hwaseong";
-    document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", String(center));
-    document.getElementById("emsModeButton").setAttribute("aria-pressed", String(!center));
-    liveOutreach.mode(center ? "center" : "field");
-
-    if (center) {
-        gpsRequestId++;
         userLatitude = hwaseongPosition.lat;
         userLongitude = hwaseongPosition.lon;
-        document.getElementById("locationStatus").textContent = "화성소방대 고정 위치";
-        document.getElementById("locationDetail").textContent = "위도 37.21622 / 경도 127.07119";
+
+
+        document.getElementById("locationStatus")
+            .innerText =
+            "화성소방대 고정 위치";
+
+        document.getElementById("locationDetail")
+            .innerText =
+            "위도 37.21622 / 경도 127.07119";
+
+        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "true");
+        document.getElementById("emsModeButton").setAttribute("aria-pressed", "false");
+
         loadNearbyHospitals();
-    } else {
-        getLocation(switchedFromCenter);
-    }
-}
 
-document.getElementById("hwaseongModeButton").addEventListener("click", () => setLocationMode("hwaseong"));
-document.getElementById("emsModeButton").addEventListener("click", () => setLocationMode("ems"));
+    });
 
+    // 🚑 구급대원 모드 - 현재 GPS 위치 사용
+document.getElementById("emsModeButton")
+    .addEventListener("click", function() {
+
+        // 구급대원 GPS 모드 저장
+        currentLocationMode = "ems";
+        liveOutreach.mode("field");
+
+        document.getElementById("emsModeButton").setAttribute("aria-pressed", "true");
+        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "false");
+
+        getLocation();
+
+    });
+    
 const emsClock = document.getElementById("emsClock");
 const emsClockFormat = new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul",
@@ -3618,7 +3606,6 @@ document.getElementById("settingsHwaseongMode").addEventListener("click", () => 
 });
 document.getElementById("changeWorkplaceButton").addEventListener("click", () => {
     liveOutreach.disconnect();
-    gpsRequestId++;
     settingsDialog.close();
     emsApp.hidden = true;
     document.getElementById("entryPanel").hidden = false;
@@ -3670,6 +3657,7 @@ loginForm.addEventListener("submit", async function(event) {
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
             document.getElementById("workplaceHeading").focus();
+            prefetchHwaseongRecommendations();
         } else if (response.status === 401 || response.status === 400) {
             loginStatus.textContent = "아이디와 비밀번호를 확인해 주세요.";
         } else if (response.status === 429) {
@@ -3687,17 +3675,17 @@ loginForm.addEventListener("submit", async function(event) {
 
 loginButton.disabled = !loginUrl;
 
-function openHwaseongApp(mode) {
+document.getElementById("selectHwaseong").addEventListener("click", function() {
+    if (workplaceScreen.hidden) {
+        return;
+    }
+
     document.getElementById("entryPanel").hidden = true;
     emsApp.hidden = false;
-    if (mode === "hwaseong") prefetchHwaseongRecommendations();
-    setLocationMode(mode);
-    document.getElementById(mode === "hwaseong" ? "hwaseongModeButton" : "emsModeButton").focus();
-}
-
-document.getElementById("selectHwaseong").addEventListener("click", () => {
-    if (!workplaceScreen.hidden) openHwaseongApp(preferredLocationMode());
+    prefetchHwaseongRecommendations();
+    document.getElementById("hwaseongModeButton").click();
 });
+
 
 </script>
 
