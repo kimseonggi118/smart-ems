@@ -17,8 +17,8 @@ export async function issueOutreachToken(env) {
 
 export async function connectOutreach(request, env) {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, {status: 426});
-    const [protocol, token, role, code, extra] = (request.headers.get("Sec-WebSocket-Protocol") || "").split(/,\s*/);
-    if (protocol !== "ems-outreach-v1" || extra || !roomPattern.test(code) || !["center","field"].includes(role)) {
+    const [protocol, token, role, extra] = (request.headers.get("Sec-WebSocket-Protocol") || "").split(/,\s*/);
+    if (protocol !== "ems-outreach-v2" || extra || !["center","field"].includes(role)) {
         return new Response(null, {status: 400});
     }
     if (!env.LOGIN_PASSWORD || !env.OUTREACH_ROOMS) return new Response(null, {status: 503});
@@ -27,73 +27,85 @@ export async function connectOutreach(request, env) {
         !await crypto.subtle.verify("HMAC", await signingKey(env), Uint8Array.from(match[2].match(/../g), b=>parseInt(b,16)), encoder.encode(match[1]))) {
         return new Response(null, {status: 401});
     }
-    const room = role === "center" ? hex(await crypto.subtle.digest("SHA-256", encoder.encode(code))).slice(0,32) : code;
-    return env.OUTREACH_ROOMS.getByName(room).fetch("https://outreach.internal/socket", {
+    return env.OUTREACH_ROOMS.getByName("hwaseong-live-v2").fetch("https://outreach.internal/socket", {
         headers: {"X-Role": role, "X-Expiry": match[1]}
     });
 }
 
 const send = (socket, payload) => {
-    if (socket?.readyState === 1) socket.send(JSON.stringify(payload));
+    if (socket?.readyState === 1) {
+        try { socket.send(JSON.stringify(payload)); } catch { /* The peer disconnected. */ }
+    }
 };
 
 export class OutreachRoom {
-    sockets = new Map();
+    clients = new Map();
+    pending = new Map();
+
+    broadcastPresence() {
+        const peers = [...this.clients.values()];
+        const counts = {center:0, field:0};
+        for (const peer of peers) counts[peer.role]++;
+        for (const [socket, peer] of this.clients) {
+            send(socket, {type:"presence", connected:counts[peer.role === "center" ? "field" : "center"] > 0,
+                fieldId:peer.fieldId});
+        }
+    }
 
     fetch(request) {
         const role = request.headers.get("X-Role");
-        if (!["center","field"].includes(role)) return new Response(null, {status: 400});
-        const peerRole = role === "center" ? "field" : "center";
+        const expiry = Number(request.headers.get("X-Expiry"));
+        if (!["center","field"].includes(role) || !(expiry > Date.now())) return new Response(null,{status:400});
+        if (this.clients.size >= 100) return new Response(null,{status:503});
         const pair = new WebSocketPair();
         const client = pair[0];
         const socket = pair[1];
         socket.accept();
-        if (this.sockets.has(role) || (role === "field" && !this.sockets.has("center"))) {
-            send(socket, {type:"unavailable"});
-            socket.close(1008, "Room unavailable");
-            return new Response(null, {status:101, webSocket:client, headers:{"Sec-WebSocket-Protocol":"ems-outreach-v1"}});
-        }
-
-        this.sockets.set(role, socket);
+        const peer = {role, fieldId:role === "field" ? crypto.randomUUID().slice(0,8) : undefined, lastSent:0};
+        this.clients.set(socket, peer);
         const disconnect = () => {
             clearTimeout(expiryTimer);
-            if (this.sockets.get(role) !== socket) return;
-            this.sockets.delete(role);
-            const peer = this.sockets.get(peerRole);
-            send(peer, {type:"presence", connected:false});
-            if (role === "center") peer?.close(1000, "Center left");
+            if (!this.clients.delete(socket)) return;
+            for (const [id, item] of this.pending) {
+                if (item.sender !== socket) continue;
+                clearTimeout(item.timer);
+                this.pending.delete(id);
+            }
+            this.broadcastPresence();
         };
-        const expiryTimer = setTimeout(() => {
-            disconnect();
-            socket.close(1008, "Login expired");
-        }, Math.max(0, Number(request.headers.get("X-Expiry")) - Date.now()));
+        const expiryTimer = setTimeout(() => { disconnect(); socket.close(1008,"Login expired"); }, expiry - Date.now());
         socket.addEventListener("close", disconnect);
         socket.addEventListener("error", disconnect);
-        let lastSent = 0;
         socket.addEventListener("message", ({data}) => {
-            if (this.sockets.get(role) !== socket || typeof data !== "string" || data.length > 1024) return;
+            if (!this.clients.has(socket) || typeof data !== "string" || data.length > 1024) return;
             let message;
             try { message = JSON.parse(data); } catch { return; }
-            if (!message || !roomPattern.test(message.id || "")) return;
-            const peer = this.sockets.get(peerRole);
+            if (!message || typeof message.id !== "string" || !roomPattern.test(message.id)) return;
             if (role === "center" && message.type === "ack") {
-                send(peer, {type:"ack", id:message.id});
+                const item = this.pending.get(message.id);
+                if (!item) return;
+                clearTimeout(item.timer);
+                this.pending.delete(message.id);
+                send(item.sender,{type:"ack",id:message.id});
                 return;
             }
             if (role !== "field" || message.type !== "result" || !statuses.has(message.result)
                 || typeof message.hospital !== "string" || !message.hospital.trim() || message.hospital.length > 120
                 || (message.result === "rejected" && !reasons.has(message.reason))) return;
             const now = Date.now();
-            if (peer?.readyState !== 1 || now - lastSent < 300) {
-                send(socket, {type:"failed", id:message.id});
+            const centers = [...this.clients].filter(([target, entry]) => entry.role === "center" && target.readyState === 1);
+            if (!centers.length || now - peer.lastSent < 300 || this.pending.has(message.id)) {
+                send(socket,{type:"failed",id:message.id});
                 return;
             }
-            lastSent = now;
-            send(peer, {type:"result", id:message.id, hospital:message.hospital.trim(), result:message.result,
-                reason:message.result === "rejected" ? message.reason : "", time:now});
+            peer.lastSent = now;
+            const timer = setTimeout(() => this.pending.delete(message.id), 6000);
+            this.pending.set(message.id,{sender:socket,timer});
+            const payload = {type:"result", id:message.id, hospital:message.hospital.trim(), result:message.result,
+                reason:message.result === "rejected" ? message.reason : "", time:now, fieldId:peer.fieldId};
+            for (const [target] of centers) send(target,payload);
         });
-        send(socket, {type:"presence", connected:this.sockets.has(peerRole)});
-        send(this.sockets.get(peerRole), {type:"presence", connected:true});
-        return new Response(null, {status:101, webSocket:client, headers:{"Sec-WebSocket-Protocol":"ems-outreach-v1"}});
+        this.broadcastPresence();
+        return new Response(null,{status:101,webSocket:client,headers:{"Sec-WebSocket-Protocol":"ems-outreach-v2"}});
     }
 }

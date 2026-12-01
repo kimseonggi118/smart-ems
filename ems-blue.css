@@ -525,11 +525,10 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 #outreachLiveSummary { display: block; margin-top: 2px; }
 #outreachLiveSummary:empty { display: none; }
 .outreach-live[open] #outreachLiveSummary { display: none; }
-#outreachLiveConnect { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 10px; }
-#outreachLiveConnect input { flex: 1 1 210px; min-width: 0; padding: 5px; }
-#outreachLiveConnect button { color: #123967; background: #edf3fb; border: 1px solid #bed1eb; border-radius: 6px; padding: 5px 8px; }
 #outreachLiveRows { list-style: none; margin: 0 10px; padding: 0; }
 #outreachLiveRows li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px; margin-bottom: 4px; background: #edf3fb; border-radius: 6px; }
 .outreach-live > small { display: block; margin: 8px 10px; }
 #outreachLiveSend { grid-column: 1 / -1; }
 #outreachLiveSend:disabled { opacity: .55; }
+
+#outreachLiveField:empty { display: none; }

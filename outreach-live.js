@@ -3,11 +3,7 @@ const liveOutreach = (() => {
     const status = document.getElementById("outreachLiveStatus");
     const summary = document.getElementById("outreachLiveSummary");
     const rows = document.getElementById("outreachLiveRows");
-    const form = document.getElementById("outreachLiveConnect");
-    const code = document.getElementById("outreachLiveCode");
-    const copy = document.getElementById("outreachLiveCopy");
-    const start = document.getElementById("outreachLiveStart");
-    const stop = document.getElementById("outreachLiveStop");
+    const field = document.getElementById("outreachLiveField");
     const send = document.getElementById("outreachLiveSend");
     const feedback = document.getElementById("outreachLiveFeedback");
     const labels = {confirmed:"수용 확정", rejected:"수용 거절", pending:"회신 대기", unreachable:"연락 불가"};
@@ -18,7 +14,9 @@ const liveOutreach = (() => {
     let role = "center";
     let socket;
     let connected = false;
-    let generation = 0;
+    let active = false;
+    let retry;
+    let failures = 0;
     const key = () => crypto.randomUUID().replaceAll("-", "");
 
     function update(value) {
@@ -32,7 +30,7 @@ const liveOutreach = (() => {
     }
 
     function disconnect() {
-        generation++;
+        clearTimeout(retry);
         const previous = socket;
         socket = undefined;
         previous?.close();
@@ -40,25 +38,18 @@ const liveOutreach = (() => {
         settle();
         rows.replaceChildren();
         summary.textContent = "";
-        code.value = "";
-        copy.hidden = true;
-        stop.hidden = true;
-        start.hidden = false;
-        start.disabled = !token;
-        code.disabled = false;
+        field.textContent = "";
         feedback.textContent = "";
         update(token ? "연결 대기" : "공유 기능 연결 불가");
     }
 
     function mode(next) {
-        if (role !== next) disconnect();
+        if (role !== next) { disconnect(); failures = 0; }
+        active = true;
         role = next;
-        code.readOnly = role === "center";
-        code.hidden = role === "center" && !code.value;
-        code.required = role === "field";
-        start.textContent = role === "center" ? "이송 건 열기" : "이송 건 참여";
         send.hidden = role !== "field" || !token;
         update(status.textContent);
+        connect();
     }
 
     function addRow(message, state) {
@@ -74,11 +65,12 @@ const liveOutreach = (() => {
         const reason = document.createElement("span");
         reason.textContent = message.reason;
         const receipt = document.createElement("small");
-        receipt.textContent = state;
+        receipt.textContent = message.fieldId ? "현장 " + message.fieldId : state;
         row.append(time, hospital, badge, reason, receipt);
         rows.prepend(row);
         if (rows.children.length > 30) rows.lastElementChild.remove();
-        summary.textContent = message.hospital + " · " + labels[message.result] + " · " + state;
+        const prefix = message.fieldId ? "현장 " + message.fieldId + " · " : "";
+        summary.textContent = prefix + message.hospital + " · " + labels[message.result] + " · " + state;
         return value => {
             receipt.textContent = value;
             if (rows.firstElementChild === row) {
@@ -87,64 +79,52 @@ const liveOutreach = (() => {
         };
     }
 
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        if (!token || socket || start.disabled) return;
-        const attempt = ++generation;
-        start.disabled = true;
-        update("연결 중");
-        try {
-            const secret = role === "center" ? key() : code.value.trim().toLowerCase();
-            if (role === "center") {
-                const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
-                if (attempt !== generation) return;
-                code.value = Array.from(new Uint8Array(digest).slice(0,16), b=>b.toString(16).padStart(2,"0")).join("");
-            }
-            const client = new WebSocket(endpoint, ["ems-outreach-v1", token, role, secret]);
-            socket = client;
-            stop.hidden = false;
-            start.hidden = true;
-            code.disabled = role === "field";
-            const timeout = setTimeout(() => client.close(), 8000);
-            client.addEventListener("open", () => clearTimeout(timeout));
-            client.addEventListener("message", ({data}) => {
-                if (socket !== client) return;
-                let message;
-                try { message = JSON.parse(data); } catch { return; }
-                if (message.type === "presence") {
-                    connected = message.connected;
-                    if (!connected) settle();
-                    code.hidden = false;
-                    copy.hidden = role !== "center";
-                    update(connected ? (role === "center" ? "현장 연결됨" : "센터 연결됨") : "현장 연결 대기");
-                } else if (message.type === "result" && role === "center") {
-                    addRow(message, "현장에서 수신");
-                    client.send(JSON.stringify({type:"ack", id:message.id}));
-                } else if (message.type === "ack" || message.type === "failed") {
-                    pending.get(message.id)?.(message.type === "ack" ? "센터 수신 확인" : "전송 실패");
-                }
-            });
-            client.addEventListener("close", () => {
-                clearTimeout(timeout);
-                if (socket !== client) return;
-                disconnect();
-                mode(role);
-                update("연결 종료 · 다시 연결해 주세요");
-            });
-        } catch {
-            if (attempt !== generation) return;
-            disconnect();
-            mode(role);
-            update("연결 실패 · 다시 시도해 주세요");
-        }
-    });
+    function retryConnection() {
+        update("연결 끊김 · 재연결 중");
+        const delay = Math.min(30000, 1000 * 2 ** Math.min(failures++, 5));
+        retry = setTimeout(connect, delay + Math.random() * 500);
+    }
 
-    stop.addEventListener("click", () => { disconnect(); mode(role); });
-    copy.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(code.value); update(connected ? "현장 연결됨" : "코드 복사됨 · 현장 연결 대기"); }
-        catch { code.select(); }
-    });
-    window.addEventListener("pagehide", () => { disconnect(); mode(role); });
+    function connect() {
+        if (!active || !token || socket) return;
+        clearTimeout(retry);
+        update("연결 중");
+        let client;
+        try { client = new WebSocket(endpoint, ["ems-outreach-v2", token, role]); }
+        catch { retryConnection(); return; }
+        socket = client;
+        const timeout = setTimeout(() => client.close(), 8000);
+        client.addEventListener("message", ({data}) => {
+            if (socket !== client) return;
+            let message;
+            try { message = JSON.parse(data); } catch { return; }
+            if (message.type === "presence") {
+                clearTimeout(timeout);
+                failures = 0;
+                connected = message.connected;
+                if (!connected) settle();
+                field.textContent = message.fieldId ? "내 현장 " + message.fieldId : "";
+                update(connected ? (role === "center" ? "현장 연결됨" : "센터 연결됨")
+                    : (role === "center" ? "수신 대기 중" : "센터 미연결"));
+            } else if (message.type === "result" && role === "center") {
+                addRow(message, "현장에서 수신");
+                if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({type:"ack", id:message.id}));
+            } else if (message.type === "ack" || message.type === "failed") {
+                pending.get(message.id)?.(message.type === "ack" ? "센터 수신 확인" : "전송 실패");
+            }
+        });
+        client.addEventListener("close", event => {
+            clearTimeout(timeout);
+            if (socket !== client) return;
+            disconnect();
+            if (event.code === 1008) update("연결 만료 · 다시 로그인해 주세요");
+            else if (active) retryConnection();
+        });
+    }
+
+    window.addEventListener("pagehide", disconnect);
+    window.addEventListener("pageshow", connect);
+    window.addEventListener("online", connect);
 
     return {
         enable(value, loginUrl) {
@@ -154,10 +134,10 @@ const liveOutreach = (() => {
             endpoint = url.href;
             panel.hidden = !token;
             disconnect();
-            mode(role);
+            send.hidden = true;
         },
         mode,
-        disconnect() { disconnect(); mode(role); },
+        disconnect() { active = false; disconnect(); },
         send(hospital, result, reason) {
             if (role !== "field" || !connected || socket?.readyState !== WebSocket.OPEN) return false;
             const id = key();
