@@ -1338,7 +1338,18 @@ const gpsCacheMs = 15_000;
 const maxGpsAccuracyMeters = 250;
 const gpsReloadDistanceKm = 0.075;
 
-function getLocation(resetOrigin = false) {
+function requestGpsPositions() {
+    if (!navigator.geolocation) return [];
+    return [false, true].map(highAccuracy => new Promise(resolve => {
+        navigator.geolocation.getCurrentPosition(
+            position => resolve({position, highAccuracy}),
+            error => resolve({error, highAccuracy}),
+            {enableHighAccuracy:highAccuracy, timeout:highAccuracy ? 10000 : 2500, maximumAge:highAccuracy ? 0 : gpsCacheMs}
+        );
+    }));
+}
+
+function getLocation(resetOrigin = false, initialRequests) {
     const requestId = ++gpsRequestId;
     const status = document.getElementById("locationStatus");
     const detail = document.getElementById("locationDetail");
@@ -1409,12 +1420,8 @@ function getLocation(resetOrigin = false) {
         detail.textContent = "GPS 정보를 가져오고 있습니다.";
     }
 
-    for (const highAccuracy of [false, true]) {
-        navigator.geolocation.getCurrentPosition(
-            position => complete(position, highAccuracy),
-            error => complete(null, highAccuracy, error),
-            {enableHighAccuracy:highAccuracy, timeout:highAccuracy ? 10000 : 2500, maximumAge:highAccuracy ? 0 : gpsCacheMs}
-        );
+    for (const request of initialRequests ?? requestGpsPositions()) {
+        request.then(({position, highAccuracy, error}) => complete(position, highAccuracy, error));
     }
 }
 
@@ -3542,49 +3549,38 @@ hospitalSearchNext.addEventListener("click", () => searchHospitals(hospitalSearc
    시작
 ============================== */
 
-document.getElementById("hwaseongModeButton")
-    .addEventListener("click", function() {
+const locationModeKey = "smart-ems-location-mode";
 
-        // 화성소방대 모드 저장
-        currentLocationMode = "hwaseong";
+function preferredLocationMode() {
+    try { return localStorage.getItem(locationModeKey) === "hwaseong" ? "hwaseong" : "ems"; }
+    catch { return "ems"; }
+}
+
+function setLocationMode(mode, initialRequests) {
+    const switchedFromCenter = currentLocationMode === "hwaseong" && mode === "ems";
+    currentLocationMode = mode;
+    try { localStorage.setItem(locationModeKey, mode); } catch { /* Storage is optional. */ }
+
+    const center = mode === "hwaseong";
+    document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", String(center));
+    document.getElementById("emsModeButton").setAttribute("aria-pressed", String(!center));
+    liveOutreach.mode(center ? "center" : "field");
+
+    if (center) {
         gpsRequestId++;
-        liveOutreach.mode("center");
-
         userLatitude = hwaseongPosition.lat;
         userLongitude = hwaseongPosition.lon;
-
-
-        document.getElementById("locationStatus")
-            .innerText =
-            "화성소방대 고정 위치";
-
-        document.getElementById("locationDetail")
-            .innerText =
-            "위도 37.21622 / 경도 127.07119";
-
-        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "true");
-        document.getElementById("emsModeButton").setAttribute("aria-pressed", "false");
-
+        document.getElementById("locationStatus").textContent = "화성소방대 고정 위치";
+        document.getElementById("locationDetail").textContent = "위도 37.21622 / 경도 127.07119";
         loadNearbyHospitals();
+    } else {
+        getLocation(switchedFromCenter, initialRequests);
+    }
+}
 
-    });
+document.getElementById("hwaseongModeButton").addEventListener("click", () => setLocationMode("hwaseong"));
+document.getElementById("emsModeButton").addEventListener("click", () => setLocationMode("ems"));
 
-    // 🚑 구급대원 모드 - 현재 GPS 위치 사용
-document.getElementById("emsModeButton")
-    .addEventListener("click", function() {
-
-        // 구급대원 GPS 모드 저장
-        const switchedFromCenter = currentLocationMode !== "ems";
-        currentLocationMode = "ems";
-        liveOutreach.mode("field");
-
-        document.getElementById("emsModeButton").setAttribute("aria-pressed", "true");
-        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "false");
-
-        getLocation(switchedFromCenter);
-
-    });
-    
 const emsClock = document.getElementById("emsClock");
 const emsClockFormat = new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul",
@@ -3612,6 +3608,7 @@ document.getElementById("settingsHwaseongMode").addEventListener("click", () => 
 });
 document.getElementById("changeWorkplaceButton").addEventListener("click", () => {
     liveOutreach.disconnect();
+    gpsRequestId++;
     settingsDialog.close();
     emsApp.hidden = true;
     document.getElementById("entryPanel").hidden = false;
@@ -3642,7 +3639,9 @@ loginForm.addEventListener("submit", async function(event) {
     loginStatus.textContent = "로그인하는 중입니다.";
     const passwordInput = document.getElementById("loginPassword");
 
+    const mode = preferredLocationMode();
     try {
+        const gpsRequests = mode === "ems" ? requestGpsPositions() : undefined;
         const response = await fetch(loginUrl, {
             method: "POST",
             cache: "no-store",
@@ -3662,8 +3661,7 @@ loginForm.addEventListener("submit", async function(event) {
             );
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
-            document.getElementById("workplaceHeading").focus();
-            prefetchHwaseongRecommendations();
+            openHwaseongApp(mode, gpsRequests);
         } else if (response.status === 401 || response.status === 400) {
             loginStatus.textContent = "아이디와 비밀번호를 확인해 주세요.";
         } else if (response.status === 429) {
@@ -3681,17 +3679,17 @@ loginForm.addEventListener("submit", async function(event) {
 
 loginButton.disabled = !loginUrl;
 
-document.getElementById("selectHwaseong").addEventListener("click", function() {
-    if (workplaceScreen.hidden) {
-        return;
-    }
-
+function openHwaseongApp(mode, gpsRequests) {
     document.getElementById("entryPanel").hidden = true;
     emsApp.hidden = false;
-    prefetchHwaseongRecommendations();
-    document.getElementById("hwaseongModeButton").click();
-});
+    if (mode === "hwaseong") prefetchHwaseongRecommendations();
+    setLocationMode(mode, gpsRequests);
+    document.getElementById(mode === "hwaseong" ? "hwaseongModeButton" : "emsModeButton").focus();
+}
 
+document.getElementById("selectHwaseong").addEventListener("click", () => {
+    if (!workplaceScreen.hidden) openHwaseongApp(preferredLocationMode());
+});
 
 </script>
 
