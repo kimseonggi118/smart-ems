@@ -1349,7 +1349,7 @@ function requestGpsPositions() {
     }));
 }
 
-function getLocation(resetOrigin = false, initialRequests) {
+function getLocation(resetOrigin = false) {
     const requestId = ++gpsRequestId;
     const status = document.getElementById("locationStatus");
     const detail = document.getElementById("locationDetail");
@@ -1420,7 +1420,7 @@ function getLocation(resetOrigin = false, initialRequests) {
         detail.textContent = "GPS 정보를 가져오고 있습니다.";
     }
 
-    for (const request of initialRequests ?? requestGpsPositions()) {
+    for (const request of requestGpsPositions()) {
         request.then(({position, highAccuracy, error}) => complete(position, highAccuracy, error));
     }
 }
@@ -3556,7 +3556,7 @@ function preferredLocationMode() {
     catch { return "ems"; }
 }
 
-function setLocationMode(mode, initialRequests) {
+function setLocationMode(mode) {
     const switchedFromCenter = currentLocationMode === "hwaseong" && mode === "ems";
     currentLocationMode = mode;
     try { localStorage.setItem(locationModeKey, mode); } catch { /* Storage is optional. */ }
@@ -3574,7 +3574,7 @@ function setLocationMode(mode, initialRequests) {
         document.getElementById("locationDetail").textContent = "위도 37.21622 / 경도 127.07119";
         loadNearbyHospitals();
     } else {
-        getLocation(switchedFromCenter, initialRequests);
+        getLocation(switchedFromCenter);
     }
 }
 
@@ -3639,9 +3639,7 @@ loginForm.addEventListener("submit", async function(event) {
     loginStatus.textContent = "로그인하는 중입니다.";
     const passwordInput = document.getElementById("loginPassword");
 
-    const mode = preferredLocationMode();
     try {
-        const gpsRequests = mode === "ems" ? requestGpsPositions() : undefined;
         const response = await fetch(loginUrl, {
             method: "POST",
             cache: "no-store",
@@ -3661,7 +3659,7 @@ loginForm.addEventListener("submit", async function(event) {
             );
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
-            openHwaseongApp(mode, gpsRequests);
+            document.getElementById("workplaceHeading").focus();
         } else if (response.status === 401 || response.status === 400) {
             loginStatus.textContent = "아이디와 비밀번호를 확인해 주세요.";
         } else if (response.status === 429) {
@@ -3679,11 +3677,11 @@ loginForm.addEventListener("submit", async function(event) {
 
 loginButton.disabled = !loginUrl;
 
-function openHwaseongApp(mode, gpsRequests) {
+function openHwaseongApp(mode) {
     document.getElementById("entryPanel").hidden = true;
     emsApp.hidden = false;
     if (mode === "hwaseong") prefetchHwaseongRecommendations();
-    setLocationMode(mode, gpsRequests);
+    setLocationMode(mode);
     document.getElementById(mode === "hwaseong" ? "hwaseongModeButton" : "emsModeButton").focus();
 }
 
