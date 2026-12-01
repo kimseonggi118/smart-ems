@@ -1059,14 +1059,6 @@ if ("serviceWorker" in navigator) {
     >
 </div>
 
-<div class="vital-field">
-    <label>산소 투여</label>
-    <select id="supplementalOxygen">
-        <option value="">선택</option>
-        <option value="no">아니오</option>
-        <option value="yes">예</option>
-    </select>
-</div>
     </div>
 
     <button
@@ -2091,8 +2083,6 @@ function evaluatePatient() {
 const temperature =
     document.getElementById("temperature").value;
 
-const supplementalOxygen =
-    document.getElementById("supplementalOxygen").value;
     
     /* 필수 입력 확인 */
     if (
@@ -2105,7 +2095,7 @@ const supplementalOxygen =
     ) {
 
     alert(
-    "의식 상태와 BP, HR, SpO₂, RR, 체온, 산소투여 여부를 모두 입력해주세요."
+    "의식 상태와 BP, HR, SpO₂, RR을 모두 입력해주세요."
 );
 
         return;
@@ -2148,9 +2138,7 @@ const capabilities =
 + "<br>"
 + "🌡 체온 "
 + temperature
-+ "°C"
-+ " | 산소투여 "
-+ (supplementalOxygen === "yes" ? "예" : "아니오");
++ "°C";
     }
 
 
