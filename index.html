@@ -1344,7 +1344,7 @@ function requestGpsPositions() {
         navigator.geolocation.getCurrentPosition(
             position => resolve({position, highAccuracy}),
             error => resolve({error, highAccuracy}),
-            {enableHighAccuracy:highAccuracy, timeout:highAccuracy ? 10000 : 2500, maximumAge:highAccuracy ? 0 : gpsCacheMs}
+            {enableHighAccuracy:highAccuracy, timeout:highAccuracy ? 15000 : 2500, maximumAge:highAccuracy ? 0 : gpsCacheMs}
         );
     }));
 }
@@ -1357,10 +1357,11 @@ function getLocation(resetOrigin = false) {
     let best;
     let finished = 0;
     let confirmed = false;
+    let permissionDenied = false;
 
     function usable(position) {
         return position && Date.now() - position.timestamp <= gpsCacheMs &&
-            position.coords.accuracy <= maxGpsAccuracyMeters &&
+            Number.isFinite(position.coords.accuracy) && position.coords.accuracy >= 0 &&
             Number.isFinite(position.coords.latitude) && Number.isFinite(position.coords.longitude);
     }
 
@@ -1368,8 +1369,10 @@ function getLocation(resetOrigin = false) {
         best = position;
         const {latitude, longitude, accuracy} = position.coords;
         const age = Math.max(0, Math.floor((Date.now() - position.timestamp) / 1000));
-        status.textContent = label;
+        const approximate = accuracy > maxGpsAccuracyMeters;
+        status.textContent = approximate ? "대략적인 위치 · 정밀 갱신 중" : label;
         detail.textContent = `위도 ${latitude.toFixed(5)} / 경도 ${longitude.toFixed(5)} · 정확도 약 ${Math.ceil(accuracy)}m · ${age}초 전`;
+        if (approximate) return;
         const moved = userLatitude === null || userLongitude === null ||
             calculateDistance(userLatitude, userLongitude, latitude, longitude) >= gpsReloadDistanceKm;
         if (moved || (!nearbyRequest && !hospitals.length)) {
@@ -1382,18 +1385,25 @@ function getLocation(resetOrigin = false) {
     function complete(position, highAccuracy, error) {
         if (!isCurrent()) return;
         finished++;
-        if (!confirmed && usable(position) && (!best || position.timestamp >= best.timestamp &&
-            (highAccuracy || position.coords.accuracy < best.coords.accuracy))) {
-            confirmed = highAccuracy;
+        permissionDenied ||= error?.code === 1;
+        if (!confirmed && usable(position) &&
+            (!best || (highAccuracy && position.coords.accuracy <= maxGpsAccuracyMeters) ||
+                position.coords.accuracy < best.coords.accuracy)) {
+            confirmed = highAccuracy && position.coords.accuracy <= maxGpsAccuracyMeters;
             recentGpsPosition = position;
             show(position, highAccuracy ? "현재 GPS 위치" : "빠른 위치 · 정밀 갱신 중");
         }
         if (finished !== 2) return;
         if (best) {
-            if (status.textContent !== "현재 GPS 위치") status.textContent = "최근 확인 위치 · 정밀 위치 미확인";
+            if (best.coords.accuracy > maxGpsAccuracyMeters) {
+                status.textContent = "대략적인 위치 · 병원 조회 대기";
+                detail.textContent += " · 정밀 위치를 켠 뒤 갱신해 주세요.";
+            } else if (!confirmed) {
+                status.textContent = "최근 확인 위치 · 정밀 위치 미확인";
+            }
         } else {
             status.textContent = "⚠️ 위치 확인 실패";
-            detail.textContent = error?.code === 1 ? "브라우저의 위치 권한을 확인해주세요." : "정확한 위치를 받지 못했습니다. 갱신을 다시 눌러주세요.";
+            detail.textContent = permissionDenied ? "브라우저의 위치 권한을 확인해주세요." : "정확한 위치를 받지 못했습니다. 갱신을 다시 눌러주세요.";
         }
     }
 
