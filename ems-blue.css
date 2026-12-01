@@ -519,7 +519,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .outreach-footer .outreach-save { background: #164c88; color: white; font-weight: 800; }
 
 .outreach-live { padding: 0; overflow: hidden; }
-.outreach-live[hidden], #outreachLive [hidden], #outreachLiveSend[hidden] { display: none; }
+.outreach-live[hidden], #outreachLive [hidden] { display: none; }
 .outreach-live summary { padding: 10px; color: white; background: #123967; cursor: pointer; }
 #outreachLiveStatus { margin-inline-start: 8px; font-size: 12px; }
 #outreachLiveSummary { display: block; margin-top: 2px; }
@@ -528,7 +528,5 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 #outreachLiveRows { list-style: none; margin: 0 10px; padding: 0; }
 #outreachLiveRows li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px; margin-bottom: 4px; background: #edf3fb; border-radius: 6px; }
 .outreach-live > small { display: block; margin: 8px 10px; }
-#outreachLiveSend { grid-column: 1 / -1; }
-#outreachLiveSend:disabled { opacity: .55; }
 
 #outreachLiveField:empty { display: none; }

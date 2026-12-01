@@ -4,8 +4,6 @@ const liveOutreach = (() => {
     const summary = document.getElementById("outreachLiveSummary");
     const rows = document.getElementById("outreachLiveRows");
     const field = document.getElementById("outreachLiveField");
-    const send = document.getElementById("outreachLiveSend");
-    const feedback = document.getElementById("outreachLiveFeedback");
     const labels = {confirmed:"수용 확정", rejected:"수용 거절", pending:"회신 대기", unreachable:"연락 불가"};
     const clock = new Intl.DateTimeFormat("ko-KR", {timeZone:"Asia/Seoul", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
     const pending = new Map();
@@ -21,7 +19,6 @@ const liveOutreach = (() => {
 
     function update(value) {
         status.textContent = value;
-        send.disabled = role !== "field" || !connected;
     }
 
     function settle() {
@@ -29,17 +26,18 @@ const liveOutreach = (() => {
         pending.clear();
     }
 
-    function disconnect() {
+    function disconnect(clearRows = true) {
         clearTimeout(retry);
         const previous = socket;
         socket = undefined;
         previous?.close();
         connected = false;
         settle();
-        rows.replaceChildren();
-        summary.textContent = "";
+        if (clearRows) {
+            rows.replaceChildren();
+            summary.textContent = "";
+        }
         field.textContent = "";
-        feedback.textContent = "";
         update(token ? "연결 대기" : "공유 기능 연결 불가");
     }
 
@@ -47,7 +45,6 @@ const liveOutreach = (() => {
         if (role !== next) { disconnect(); failures = 0; }
         active = true;
         role = next;
-        send.hidden = role !== "field" || !token;
         update(status.textContent);
         connect();
     }
@@ -116,13 +113,13 @@ const liveOutreach = (() => {
         client.addEventListener("close", event => {
             clearTimeout(timeout);
             if (socket !== client) return;
-            disconnect();
+            disconnect(false);
             if (event.code === 1008) update("연결 만료 · 다시 로그인해 주세요");
             else if (active) retryConnection();
         });
     }
 
-    window.addEventListener("pagehide", disconnect);
+    window.addEventListener("pagehide", () => disconnect());
     window.addEventListener("pageshow", connect);
     window.addEventListener("online", connect);
 
@@ -134,12 +131,15 @@ const liveOutreach = (() => {
             endpoint = url.href;
             panel.hidden = !token;
             disconnect();
-            send.hidden = true;
         },
         mode,
         disconnect() { active = false; disconnect(); },
         send(hospital, result, reason) {
-            if (role !== "field" || !connected || socket?.readyState !== WebSocket.OPEN) return false;
+            if (role !== "field" || !token) return;
+            if (!connected || socket?.readyState !== WebSocket.OPEN) {
+                addRow({hospital, result, reason, time:Date.now()}, "저장됨 · 센터 미전송");
+                return;
+            }
             const id = key();
             const finishRow = addRow({hospital, result, reason, time:Date.now()}, "수신 확인 대기");
             const finish = value => {
@@ -151,7 +151,6 @@ const liveOutreach = (() => {
             pending.set(id, finish);
             try { socket.send(JSON.stringify({type:"result", id, hospital, result, reason})); }
             catch { finish("전송 실패"); }
-            return true;
         }
     };
 })();

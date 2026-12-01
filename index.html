@@ -753,7 +753,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=33">
+    <link rel="stylesheet" href="./ems-blue.css?v=34">
 </head>
 
 <script>
@@ -864,7 +864,7 @@ if ("serviceWorker" in navigator) {
 </div>
 
 <details id="outreachLive" class="card outreach-live" hidden>
-    <summary><strong>실시간 병원 섭외 현황</strong><span id="outreachLiveStatus" role="status">연결 대기</span><small id="outreachLiveSummary"></small></summary>
+    <summary><strong>실시간 병원 섭외 현황</strong><span id="outreachLiveStatus" role="status">연결 대기</span><small id="outreachLiveSummary" aria-live="polite"></small></summary>
     <small id="outreachLiveField"></small>
     <ul id="outreachLiveRows" aria-live="polite"></ul>
     <small>연결을 종료하거나 화면을 닫으면 내역이 사라집니다.</small>
@@ -1227,11 +1227,9 @@ if ("serviceWorker" in navigator) {
 <label><input type="radio" name="reason" value="기타" required> 기타</label>
 </fieldset>
         <textarea name="note" aria-label="특이사항" placeholder="특이사항 (선택 입력)" maxlength="500" rows="2"></textarea>
-        <p id="outreachLiveFeedback" role="status"></p>
         <div class="outreach-footer">
             <button type="button" id="outreachClose" class="ems-dialog-close">닫기</button>
             <button type="submit" class="ems-dialog-close outreach-save">결과 저장</button>
-            <button type="submit" id="outreachLiveSend" class="ems-dialog-close outreach-save" hidden disabled>센터로 결과 전송</button>
         </div>
     </form>
 </dialog>
@@ -1273,7 +1271,7 @@ if ("serviceWorker" in navigator) {
 </div>
 
 <script src="./radiation-institutions.js"></script>
-<script src="./outreach-live.js?v=2"></script>
+<script src="./outreach-live.js?v=3"></script>
 <script>
 
 /* ==============================
@@ -2574,12 +2572,8 @@ outreachForm.addEventListener("submit", event => {
     event.preventDefault();
     const hospitalId = outreachDialog.dataset.hospitalId;
     const result = Object.fromEntries(new FormData(outreachForm));
-    if (event.submitter?.id === "outreachLiveSend" &&
-        !liveOutreach.send(document.getElementById("outreachHospitalName").textContent, result.result,
-            result.result === "rejected" ? result.reason : "")) {
-        document.getElementById("outreachLiveFeedback").textContent = "센터에 연결한 뒤 다시 전송해 주세요.";
-        return;
-    }
+    liveOutreach.send(document.getElementById("outreachHospitalName").textContent, result.result,
+        result.result === "rejected" ? result.reason : "");
     outreachResults.set(hospitalId, result);
     for (const badge of document.querySelectorAll("[data-outreach-hospital]")) {
         if (badge.dataset.outreachHospital === hospitalId) updateOutreachBadge(badge);
@@ -3284,7 +3278,6 @@ ${
                 outreachDialog.dataset.hospitalId = hospitalId;
                 document.getElementById("outreachHospitalName").textContent = hospitalName;
                 outreachForm.reset();
-                document.getElementById("outreachLiveFeedback").textContent = "";
                 if (saved) {
                     outreachForm.elements.result.value = saved.result;
                     outreachForm.elements.reason.value = saved.reason ?? "";

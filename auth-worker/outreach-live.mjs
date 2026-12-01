@@ -28,7 +28,7 @@ export async function connectOutreach(request, env) {
         return new Response(null, {status: 401});
     }
     return env.OUTREACH_ROOMS.getByName("hwaseong-live-v2").fetch("https://outreach.internal/socket", {
-        headers: {"X-Role": role, "X-Expiry": match[1]}
+        headers: {Upgrade:"websocket", "Sec-WebSocket-Protocol":protocol, "X-Role":role, "X-Expiry":match[1]}
     });
 }
 
