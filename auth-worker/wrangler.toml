@@ -15,3 +15,11 @@ simple = { limit = 5, period = 60 }
 name = "HOSPITAL_SEARCH_LIMIT"
 namespace_id = "119"
 simple = { limit = 30, period = 60 }
+
+[[durable_objects.bindings]]
+name = "OUTREACH_ROOMS"
+class_name = "OutreachRoom"
+
+[[migrations]]
+tag = "outreach-v1"
+new_sqlite_classes = ["OutreachRoom"]

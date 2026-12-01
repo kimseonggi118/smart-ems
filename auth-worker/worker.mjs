@@ -1,3 +1,5 @@
+import { connectOutreach, issueOutreachToken } from "./outreach-live.mjs";
+export { OutreachRoom } from "./outreach-live.mjs";
 import { handleHospitalSearch } from "./hospital-search.mjs";
 
 const mouHospitalsByAccount = new Map([
@@ -34,6 +36,7 @@ export default {
         };
         const json = (body, status) => Response.json(body, { status, headers });
         const url = new URL(request.url);
+        if (url.pathname === "/outreach-live") return connectOutreach(request, env);
         if (url.pathname === "/hospital-search" || url.pathname === "/hospital-route") {
             return handleHospitalSearch(request, env, headers, url);
         }
@@ -75,6 +78,7 @@ export default {
         }
         return json({
             authenticated: true,
+            outreachToken: env.OUTREACH_ROOMS ? await issueOutreachToken(env) : null,
             mouHospitalNames: mouHospitalsByAccount.get(username) ?? []
         }, 200);
     }

@@ -753,7 +753,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=31">
+    <link rel="stylesheet" href="./ems-blue.css?v=32">
 </head>
 
 <script>
@@ -862,6 +862,18 @@ if ("serviceWorker" in navigator) {
         <button type="button" id="hwaseongModeButton" aria-pressed="false"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-station"></use></svg> 화성소방대</button>
     </div>
 </div>
+
+<details id="outreachLive" class="card outreach-live" hidden>
+    <summary><strong>실시간 병원 섭외 현황</strong><span id="outreachLiveStatus" role="status">연결 대기</span><small id="outreachLiveSummary"></small></summary>
+    <form id="outreachLiveConnect">
+        <input id="outreachLiveCode" aria-label="이송 건 참여 코드" placeholder="센터의 참여 코드" pattern="[a-fA-F0-9]{32}" maxlength="32" autocomplete="off" spellcheck="false">
+        <button type="submit" id="outreachLiveStart">이송 건 열기</button>
+        <button type="button" id="outreachLiveCopy" hidden>코드 복사</button>
+        <button type="button" id="outreachLiveStop" hidden>연결 종료</button>
+    </form>
+    <ul id="outreachLiveRows" aria-live="polite"></ul>
+    <small>연결을 종료하거나 화면을 닫으면 내역이 사라집니다.</small>
+</details>
 
 <!-- 증상 선택 -->
 
@@ -1220,9 +1232,11 @@ if ("serviceWorker" in navigator) {
 <label><input type="radio" name="reason" value="기타" required> 기타</label>
 </fieldset>
         <textarea name="note" aria-label="특이사항" placeholder="특이사항 (선택 입력)" maxlength="500" rows="2"></textarea>
+        <p id="outreachLiveFeedback" role="status"></p>
         <div class="outreach-footer">
             <button type="button" id="outreachClose" class="ems-dialog-close">닫기</button>
             <button type="submit" class="ems-dialog-close outreach-save">결과 저장</button>
+            <button type="submit" id="outreachLiveSend" class="ems-dialog-close outreach-save" hidden disabled>센터로 결과 전송</button>
         </div>
     </form>
 </dialog>
@@ -1264,6 +1278,7 @@ if ("serviceWorker" in navigator) {
 </div>
 
 <script src="./radiation-institutions.js"></script>
+<script src="./outreach-live.js"></script>
 <script>
 
 /* ==============================
@@ -2563,7 +2578,14 @@ document.getElementById("outreachClose").addEventListener("click", () => outreac
 outreachForm.addEventListener("submit", event => {
     event.preventDefault();
     const hospitalId = outreachDialog.dataset.hospitalId;
-    outreachResults.set(hospitalId, Object.fromEntries(new FormData(outreachForm)));
+    const result = Object.fromEntries(new FormData(outreachForm));
+    if (event.submitter?.id === "outreachLiveSend" &&
+        !liveOutreach.send(document.getElementById("outreachHospitalName").textContent, result.result,
+            result.result === "rejected" ? result.reason : "")) {
+        document.getElementById("outreachLiveFeedback").textContent = "센터에 연결한 뒤 다시 전송해 주세요.";
+        return;
+    }
+    outreachResults.set(hospitalId, result);
     for (const badge of document.querySelectorAll("[data-outreach-hospital]")) {
         if (badge.dataset.outreachHospital === hospitalId) updateOutreachBadge(badge);
     }
@@ -3267,6 +3289,7 @@ ${
                 outreachDialog.dataset.hospitalId = hospitalId;
                 document.getElementById("outreachHospitalName").textContent = hospitalName;
                 outreachForm.reset();
+                document.getElementById("outreachLiveFeedback").textContent = "";
                 if (saved) {
                     outreachForm.elements.result.value = saved.result;
                     outreachForm.elements.reason.value = saved.reason ?? "";
@@ -3532,6 +3555,7 @@ document.getElementById("hwaseongModeButton")
 
         // 화성소방대 모드 저장
         currentLocationMode = "hwaseong";
+        liveOutreach.mode("center");
 
         userLatitude = hwaseongPosition.lat;
         userLongitude = hwaseongPosition.lon;
@@ -3558,6 +3582,7 @@ document.getElementById("emsModeButton")
 
         // 구급대원 GPS 모드 저장
         currentLocationMode = "ems";
+        liveOutreach.mode("field");
 
         document.getElementById("emsModeButton").setAttribute("aria-pressed", "true");
         document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "false");
@@ -3592,6 +3617,7 @@ document.getElementById("settingsHwaseongMode").addEventListener("click", () => 
     document.getElementById("hwaseongModeButton").click();
 });
 document.getElementById("changeWorkplaceButton").addEventListener("click", () => {
+    liveOutreach.disconnect();
     settingsDialog.close();
     emsApp.hidden = true;
     document.getElementById("entryPanel").hidden = false;
@@ -3636,6 +3662,7 @@ loginForm.addEventListener("submit", async function(event) {
 
         const account = response.ok ? await response.json() : null;
         if (account?.authenticated === true) {
+            liveOutreach.enable(account.outreachToken, loginUrl);
             mouHospitalNames = new Set(
                 (account.mouHospitalNames ?? []).map(name => name.replace(/\s+/g, ""))
             );
