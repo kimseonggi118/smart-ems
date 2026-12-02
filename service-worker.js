@@ -1,4 +1,4 @@
-const CACHE_NAME = "smart-ems-v45";
+const CACHE_NAME = "smart-ems-v46";
 
 const APP_FILES = [
     "./",
@@ -8,7 +8,7 @@ const APP_FILES = [
     "./icons/samsung-ecg-512.png",
     "./radiation-institutions.js",
     "./outreach-live.js?v=3",
-    "./ems-blue.css?v=35"
+    "./ems-blue.css?v=36"
 ];
 
 self.addEventListener("install", function(event) {

@@ -13,14 +13,6 @@
 
 <link rel="manifest" href="./manifest.json?v=2">
 <meta name="color-scheme" content="light">
-<script>
-    try {
-        if (localStorage.getItem("smart-ems-theme") === "dark") {
-            document.documentElement.dataset.theme = "dark";
-            document.querySelector('meta[name="color-scheme"]').content = "dark";
-        }
-    } catch { /* Use the default theme when storage is unavailable. */ }
-</script>
 
     <title>스마트 구급 이송 시스템</title>
     <link rel="preconnect" href="https://smart-ems-api.tjdrl118.workers.dev" crossorigin>
@@ -761,7 +753,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=35">
+    <link rel="stylesheet" href="./ems-blue.css?v=36">
 </head>
 
 <script>
@@ -1243,10 +1235,6 @@ if ("serviceWorker" in navigator) {
 </dialog>
 <dialog id="emsSettingsDialog" class="ems-dialog" aria-labelledby="emsSettingsTitle">
     <h2 id="emsSettingsTitle">설정</h2>
-    <div class="settings-theme" role="group" aria-label="화면 모드">
-        <button type="button" class="ems-dialog-close" data-theme-choice="light" aria-pressed="true">화이트 모드</button>
-        <button type="button" class="ems-dialog-close" data-theme-choice="dark" aria-pressed="false">다크 모드</button>
-    </div>
     <div class="ems-dialog-options">
         <button type="button" class="refresh" id="changeWorkplaceButton">사업장 변경</button>
     </div>
@@ -3617,25 +3605,6 @@ setInterval(updateEmsClock, 1000);
 
 const settingsDialog = document.getElementById("emsSettingsDialog");
 document.getElementById("emsSettingsButton").addEventListener("click", () => settingsDialog.showModal());
-const themeButtons = settingsDialog.querySelectorAll("[data-theme-choice]");
-const colorScheme = document.querySelector('meta[name="color-scheme"]');
-
-function applyTheme(theme) {
-    document.documentElement.dataset.theme = theme;
-    colorScheme.content = theme;
-    for (const button of themeButtons) {
-        button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
-    }
-}
-
-applyTheme(document.documentElement.dataset.theme || "light");
-for (const button of themeButtons) {
-    button.addEventListener("click", () => {
-        const theme = button.dataset.themeChoice;
-        applyTheme(theme);
-        try { localStorage.setItem("smart-ems-theme", theme); } catch { /* Storage is optional. */ }
-    });
-}
 document.getElementById("changeWorkplaceButton").addEventListener("click", () => {
     liveOutreach.disconnect();
     settingsDialog.close();
