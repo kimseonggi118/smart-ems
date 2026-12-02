@@ -530,5 +530,3 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .outreach-live > small { display: block; margin: 8px 10px; }
 
 #outreachLiveField:empty { display: none; }
-
-:root { color-scheme: only light; }
