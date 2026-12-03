@@ -571,3 +571,6 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 [data-theme="dark"] .symptom:not(.active) .symptom-icon:not(.fire) { color: var(--dark-accent); }
 [data-theme="dark"] #vitalToggleBtn { color: var(--dark-accent) !important; }
 [data-theme="dark"] .hospital-result-card [id^="detail-"] { background: var(--ems-soft) !important; }
+
+.hospital-search-card-body { grid-template-columns: minmax(0, 1fr); }
+.hospital-search-card-body .recommend-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

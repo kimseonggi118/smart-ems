@@ -762,7 +762,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=37">
+    <link rel="stylesheet" href="./ems-blue.css?v=38">
 </head>
 
 <script>
@@ -1158,6 +1158,7 @@ if ("serviceWorker" in navigator) {
             </div>
             <div class="recommend-actions">
                 <a class="button call" data-hospital-phone><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-phone"></use></svg> 병원 전화</a>
+                <button type="button" class="button outreach-button" aria-haspopup="dialog">결과 입력</button>
                 <button type="button" class="button map" data-hospital-map><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-route"></use></svg> 길 안내</button>
             </div>
         </div>
@@ -2589,6 +2590,27 @@ function updateOutreachBadge(badge) {
     badge.hidden = result === "uncontacted" && !badge.closest("summary");
 }
 
+function bindHospitalOutreach(card, title, hospitalId, hospitalName) {
+    const badge = document.createElement("span");
+    badge.className = "outreach-badge";
+    badge.dataset.outreachHospital = hospitalId;
+    title.append(badge);
+    updateOutreachBadge(badge);
+    card.querySelector(".outreach-button").addEventListener("click", () => {
+        const saved = outreachResults.get(hospitalId);
+        outreachDialog.dataset.hospitalId = hospitalId;
+        document.getElementById("outreachHospitalName").textContent = hospitalName;
+        outreachForm.reset();
+        if (saved) {
+            outreachForm.elements.result.value = saved.result;
+            outreachForm.elements.reason.value = saved.reason ?? "";
+            outreachForm.elements.note.value = saved.note;
+        }
+        updateOutreachReasons();
+        outreachDialog.showModal();
+    });
+}
+
 outreachForm.addEventListener("change", updateOutreachReasons);
 document.getElementById("outreachClose").addEventListener("click", () => outreachDialog.close());
 outreachForm.addEventListener("submit", event => {
@@ -3290,25 +3312,7 @@ ${
             `;
 
 
-            const hospitalId = String(hospital.hpid || hospitalName);
-            const badge = document.createElement("span");
-            badge.className = "outreach-badge";
-            badge.dataset.outreachHospital = hospitalId;
-            card.querySelector(".recommend-name").append(badge);
-            updateOutreachBadge(badge);
-            card.querySelector(".outreach-button").addEventListener("click", () => {
-                const saved = outreachResults.get(hospitalId);
-                outreachDialog.dataset.hospitalId = hospitalId;
-                document.getElementById("outreachHospitalName").textContent = hospitalName;
-                outreachForm.reset();
-                if (saved) {
-                    outreachForm.elements.result.value = saved.result;
-                    outreachForm.elements.reason.value = saved.reason ?? "";
-                    outreachForm.elements.note.value = saved.note;
-                }
-                updateOutreachReasons();
-                outreachDialog.showModal();
-            });
+            bindHospitalOutreach(card, card.querySelector(".recommend-name"), String(hospital.hpid || hospitalName), hospitalName);
 
             if (index === 0) {
                 list.append(card);
@@ -3456,7 +3460,10 @@ async function renderHospitalSearchResult(item, position, signal) {
         badge.textContent = "MOU 체결";
         title.append(badge);
     }
-    card.querySelector("[data-hospital-address]").textContent = value("dutyAddr");
+    const address = value("dutyAddr");
+    const hospitalId = value("hpid") || JSON.stringify([name, address]);
+    bindHospitalOutreach(card, title, hospitalId, name);
+    card.querySelector("[data-hospital-address]").textContent = address;
     const phone = value("dutyTel1").replace(/[^0-9+]/g, "");
     const phoneLink = card.querySelector("[data-hospital-phone]");
     if (phone) {
