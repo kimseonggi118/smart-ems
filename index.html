@@ -762,7 +762,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=38">
+    <link rel="stylesheet" href="./ems-blue.css?v=39">
 </head>
 
 <script>
@@ -1146,16 +1146,20 @@ if ("serviceWorker" in navigator) {
     </div>
 </section>
 
+<template id="hospitalRouteMetrics">
+    <dl class="hospital-metrics hospital-route-metrics">
+        <div><dt>예상 이송시간</dt><dd data-route-time>—</dd></div>
+        <div><dt>이동거리</dt><dd data-route-distance>—</dd></div>
+    </dl>
+    <small class="arrival-sub" data-route-status></small>
+</template>
+
 <template id="hospitalSearchCard">
     <article class="recommend-card">
         <div class="recommend-name" data-hospital-name></div>
         <div class="arrival-sub" data-hospital-address></div>
         <div class="hospital-search-card-body">
-            <div class="arrival-box">
-                <div class="box-title">예상 이동시간</div>
-                <div class="arrival-main" data-hospital-time></div>
-                <div class="arrival-sub" data-hospital-distance></div>
-            </div>
+            <div data-hospital-route-metrics></div>
             <div class="recommend-actions">
                 <a class="button call" data-hospital-phone><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-phone"></use></svg> 병원 전화</a>
                 <button type="button" class="button outreach-button" aria-haspopup="dialog">결과 입력</button>
@@ -1183,8 +1187,10 @@ if ("serviceWorker" in navigator) {
             <span class="recommend-tag" data-radiation-distance hidden></span>
         </div>
         <div class="arrival-sub" data-radiation-address></div>
+        <div data-hospital-route-metrics></div>
         <div class="recommend-actions radiation-actions">
             <a class="button call" data-radiation-phone><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-phone"></use></svg> 기관 전화</a>
+            <button type="button" class="button outreach-button" aria-haspopup="dialog">결과 입력</button>
             <button type="button" class="button map" data-radiation-route><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-route"></use></svg> 길 안내</button>
         </div>
     </article>
@@ -2526,16 +2532,39 @@ if (symptom === "심뇌혈관") {
 function updateHospitalResultVisibility() {
     const searching = currentHospitalTab === "search";
     const radiation = selectedSymptom === "화학방사선";
+    if (!radiation) radiationRouteOrigin = undefined;
     document.getElementById("radiationResults").hidden = searching || !radiation;
     document.getElementById("hospitalList").hidden = searching || radiation;
     document.getElementById("recommendInfo").hidden = searching || radiation;
     setHospitalLoadingStatus(searching || radiation ? "" : document.getElementById("hospitalLoadingStatus").textContent);
 }
 
+let radiationRouteObserver;
+let radiationRouteRequest;
+let radiationRouteOrigin;
+
 function renderRadiationHospitals() {
+    const originKey = JSON.stringify([userLatitude, userLongitude]);
+    if (originKey === radiationRouteOrigin) return;
+    radiationRouteOrigin = originKey;
+    radiationRouteObserver?.disconnect();
+    radiationRouteRequest?.abort();
+    const request = new AbortController();
+    radiationRouteRequest = request;
+    const destinations = new Map();
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (!entry.isIntersecting || request.signal.aborted) continue;
+            observer.unobserve(entry.target);
+            destinations.get(entry.target)?.();
+            destinations.delete(entry.target);
+        }
+    });
+    radiationRouteObserver = observer;
     const list = document.getElementById("radiationHospitalList");
     const template = document.getElementById("radiationHospitalCard");
     const hasPosition = Number.isFinite(userLatitude) && Number.isFinite(userLongitude);
+    const origin = hasPosition ? {lat:userLatitude, lon:userLongitude} : null;
     const institutions = radiationInstitutions.map(institution => ({
         ...institution,
         distance: hasPosition
@@ -2553,7 +2582,9 @@ function renderRadiationHospitals() {
     const cards = document.createDocumentFragment();
     for (const institution of institutions) {
         const card = template.content.cloneNode(true);
-        card.querySelector("[data-radiation-name]").textContent = institution.name;
+        const title = card.querySelector("[data-radiation-name]");
+        title.textContent = institution.name;
+        bindHospitalOutreach(card, title, JSON.stringify([institution.name, institution.address]), institution.name);
         card.querySelector("[data-radiation-tier]").textContent = institution.tier + "차 지정기관";
         card.querySelector("[data-radiation-address]").textContent = institution.address;
         const distance = card.querySelector("[data-radiation-distance]");
@@ -2565,6 +2596,12 @@ function renderRadiationHospitals() {
         card.querySelector("[data-radiation-route]").addEventListener("click", () => {
             openTmap(institution.name, institution.lat, institution.lon);
         });
+        const loadRoute = prepareHospitalRoute(card, origin, institution.lat, institution.lon, request.signal);
+        if (loadRoute) {
+            const article = card.querySelector("article");
+            destinations.set(article, loadRoute);
+            observer.observe(article);
+        }
         cards.append(card);
     }
     list.replaceChildren(cards);
@@ -3478,32 +3515,42 @@ async function renderHospitalSearchResult(item, position, signal) {
     const mapButton = card.querySelector("[data-hospital-map]");
     mapButton.disabled = !hasCoordinates;
     mapButton.addEventListener("click", () => openTmap(name, lat, lon));
-    const time = card.querySelector("[data-hospital-time]");
-    const distance = card.querySelector("[data-hospital-distance]");
+    const loadRoute = prepareHospitalRoute(card, position, lat, lon, signal);
     hospitalSearchResults.append(card);
+    loadRoute?.();
+}
 
-    if (!hasCoordinates || !position) {
-        distance.textContent = "이동시간 정보 없음";
-        return;
+function prepareHospitalRoute(card, position, lat, lon, signal) {
+    const slot = card.querySelector("[data-hospital-route-metrics]");
+    slot.append(document.getElementById("hospitalRouteMetrics").content.cloneNode(true));
+    const time = slot.querySelector("[data-route-time]");
+    const distance = slot.querySelector("[data-route-distance]");
+    const status = slot.querySelector("[data-route-status]");
+    if (!position || lat === "" || lon === "" || !(Math.abs(Number(lat)) <= 90 && Math.abs(Number(lon)) <= 180)) {
+        status.textContent = "경로 정보 없음";
+        return null;
     }
 
-    distance.textContent = "이동시간 확인 중";
-    try {
-        const params = new URLSearchParams({
-            startX: position.lon, startY: position.lat, endX: lon, endY: lat
-        });
-        const response = await fetch(hospitalSearchApi + "/hospital-route?" + params, {
-            signal, cache: "no-store"
-        });
-        if (!response.ok) throw new Error();
-        const route = await response.json();
-        if (!Number.isFinite(route.durationMinutes)) throw new Error();
-        time.textContent = route.durationMinutes + "분";
-        distance.textContent = Number.isFinite(route.roadDistanceMeters)
-            ? (route.roadDistanceMeters / 1000).toFixed(1) + " km" : "";
-    } catch {
-        if (!signal.aborted) distance.textContent = "이동시간 정보 없음";
-    }
+    return async () => {
+        if (signal.aborted) return;
+        status.textContent = "경로 확인 중";
+        try {
+            const params = new URLSearchParams({startX:position.lon, startY:position.lat, endX:lon, endY:lat});
+            const response = await fetch(hospitalSearchApi + "/hospital-route?" + params, {signal, cache:"no-store"});
+            if (!response.ok) {
+                status.textContent = response.status === 429 ? "경로 요청이 많습니다 · 잠시 후 다시 조회해 주세요." : "경로 정보 없음";
+                return;
+            }
+            const route = await response.json();
+            if (signal.aborted) return;
+            if (!Number.isFinite(route.durationMinutes)) throw new Error();
+            time.textContent = route.durationMinutes + "분";
+            if (Number.isFinite(route.roadDistanceMeters)) distance.textContent = (route.roadDistanceMeters / 1000).toFixed(1) + " km";
+            status.textContent = "";
+        } catch {
+            if (!signal.aborted) status.textContent = "경로 정보 없음";
+        }
+    };
 }
 
 async function searchHospitals(name, page) {

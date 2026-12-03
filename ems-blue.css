@@ -574,3 +574,11 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 .hospital-search-card-body { grid-template-columns: minmax(0, 1fr); }
 .hospital-search-card-body .recommend-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.hospital-route-metrics { margin: 7px 0; padding: 8px 0; }
+[data-route-status]:empty { display: none; }
+#radiationHospitalList .radiation-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 8px;
+}
