@@ -1209,10 +1209,10 @@ if ("serviceWorker" in navigator) {
 </div>
 </section>
 <nav class="ems-bottom-nav" aria-label="화면 이동">
-    <a href="#emsHome" class="ems-nav-item">
+    <button type="button" id="emsHomeButton" class="ems-nav-item">
         <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-home"></use></svg>
         <span class="ems-nav-label">홈</span>
-    </a>
+    </button>
     <button type="button" id="transportRefusalButton" aria-haspopup="dialog" class="ems-nav-item">
         <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-records"></use></svg>
         <span class="ems-nav-label">이송거부동의서</span>
@@ -3554,6 +3554,8 @@ function prepareHospitalRoute(card, position, lat, lon, signal) {
 }
 
 async function searchHospitals(name, page) {
+    hospitalSearchName = name;
+    hospitalSearchPage = page;
     hospitalSearchRequest?.abort();
     const request = new AbortController();
     hospitalSearchRequest = request;
@@ -3586,8 +3588,6 @@ async function searchHospitals(name, page) {
             return;
         }
 
-        hospitalSearchName = name;
-        hospitalSearchPage = page;
         const pageSize = Number(xml.querySelector("numOfRows")?.textContent || 5);
         const total = Number(xml.querySelector("totalCount")?.textContent);
         hospitalSearchPrevious.disabled = page === 1;
@@ -3610,6 +3610,24 @@ document.getElementById("hospitalSearchForm").addEventListener("submit", event =
 });
 hospitalSearchPrevious.addEventListener("click", () => searchHospitals(hospitalSearchName, hospitalSearchPage - 1));
 hospitalSearchNext.addEventListener("click", () => searchHospitals(hospitalSearchName, hospitalSearchPage + 1));
+
+document.getElementById("emsHomeButton").addEventListener("click", () => {
+    document.getElementById("emsHome").scrollIntoView({block:"start"});
+    if (currentHospitalTab === "search") {
+        if (hospitalSearchName) searchHospitals(hospitalSearchName, hospitalSearchPage);
+        return;
+    }
+
+    const capabilityKey = JSON.stringify([userLatitude, userLongitude, selectedSymptom]);
+    if (capabilityRequests.get(capabilityKey)?.expires !== Infinity) {
+        capabilityRequests.delete(capabilityKey);
+    }
+    if (currentLocationMode === "hwaseong" && prefetchedHwaseongNearby?.expires !== Infinity) {
+        prefetchedHwaseongNearby = undefined;
+    }
+    radiationRouteOrigin = undefined;
+    refreshLocation();
+});
 
 /* ==============================
    시작
