@@ -1,9 +1,11 @@
-const CACHE_NAME = "smart-ems-v50";
+const CACHE_NAME = "smart-ems-v51";
 
 const APP_FILES = [
     "./",
     "./index.html",
-    "./manifest.json",
+    "./manifest.json?v=3",
+    "./icons/samsung-ecg-192.png",
+    "./icons/samsung-ecg-512.png",
     "./radiation-institutions.js",
     "./outreach-live.js?v=3",
     "./ems-blue.css?v=37"
