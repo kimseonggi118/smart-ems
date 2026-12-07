@@ -2529,6 +2529,10 @@ if (symptom === "심뇌혈관") {
    병원 표시
 ============================== */
 
+function isListedHospital(name) {
+    return name?.replace(/\s+/g, "") !== "국군수도병원";
+}
+
 function updateHospitalResultVisibility() {
     const searching = currentHospitalTab === "search";
     const radiation = selectedSymptom === "화학방사선";
@@ -2565,7 +2569,7 @@ function renderRadiationHospitals() {
     const template = document.getElementById("radiationHospitalCard");
     const hasPosition = Number.isFinite(userLatitude) && Number.isFinite(userLongitude);
     const origin = hasPosition ? {lat:userLatitude, lon:userLongitude} : null;
-    const institutions = radiationInstitutions.map(institution => ({
+    const institutions = radiationInstitutions.filter(institution => isListedHospital(institution.name)).map(institution => ({
         ...institution,
         distance: hasPosition
             ? calculateDistance(userLatitude, userLongitude, institution.lat, institution.lon)
@@ -2676,8 +2680,10 @@ function showHospitals(
 
     list.innerHTML = "";
  
+    const displayHospitals = hospitals.filter(hospital => isListedHospital(hospital.name)).slice(0, 5);
+
     /* 병원 데이터가 없을 때 */
-    if (hospitals.length === 0) {
+    if (displayHospitals.length === 0) {
 
         list.innerHTML =
             '<div class="empty">' +
@@ -2686,11 +2692,6 @@ function showHospitals(
 
         return;
     }
-
-
-    /* 최대 5개 병원 표시 */
-    const displayHospitals =
-        hospitals.slice(0, 5);
 
 
     displayHospitals.forEach(
@@ -3582,19 +3583,15 @@ async function searchHospitals(name, page) {
         if (request.signal.aborted) return;
         const resultCode = xml.querySelector("resultCode")?.textContent.trim();
         if (!["00", "03"].includes(resultCode)) throw new Error();
-        const items = xml.querySelectorAll("items > item");
-        if (items.length === 0) {
-            setHospitalSearchStatus("검색 결과가 없습니다.");
-            return;
-        }
-
+        const sourceItems = [...xml.querySelectorAll("items > item")];
+        const items = sourceItems.filter(item => isListedHospital(item.querySelector("dutyName")?.textContent));
         const pageSize = Number(xml.querySelector("numOfRows")?.textContent || 5);
         const total = Number(xml.querySelector("totalCount")?.textContent);
         hospitalSearchPrevious.disabled = page === 1;
-        hospitalSearchNext.disabled = total <= page * pageSize;
+        hospitalSearchNext.disabled = !sourceItems.length || total <= page * pageSize;
         hospitalSearchPagination.hidden = hospitalSearchPrevious.disabled && hospitalSearchNext.disabled;
         document.getElementById("hospitalSearchPage").textContent = page + "페이지";
-        setHospitalSearchStatus("");
+        setHospitalSearchStatus(items.length ? "" : "검색 결과가 없습니다.");
         for (const item of items) renderHospitalSearchResult(item, position, request.signal);
     } catch {
         if (!request.signal.aborted) {
