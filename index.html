@@ -792,7 +792,7 @@ if ("serviceWorker" in navigator) {
 <symbol id="ems-icon-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M6 2.5 9 6.8c.4.6.3 1.1-.2 1.6l-1.5 1.5a15 15 0 0 0 6.8 6.8l1.5-1.5c.5-.5 1-.6 1.6-.2l4.3 3c.5.4.6 1 .4 1.5-.7 1.6-2.2 2.6-4 2.4C9.2 21.2 2.8 14.8 2.1 6.1 2 4.3 3 2.8 4.6 2.1c.5-.2 1.1-.1 1.4.4Z"/></symbol>
 <symbol id="ems-icon-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M21 2.6 2.6 10.2a1.1 1.1 0 0 0 .1 2.1l8 1 1 8a1.1 1.1 0 0 0 2.1.1l7.6-18.4a.4.4 0 0 0-.4-.4Z"/></symbol>
 <symbol id="ems-icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="m10 2-.5 2.3-1.8.8-2-.9-2 2 .9 2-.8 1.8L1.5 10v4l2.3.5.8 1.8-.9 2 2 2 2-.9 1.8.8.5 2.3h4l.5-2.3 1.8-.8 2 .9 2-2-.9-2 .8-1.8 2.3-.5v-4l-2.3-.5-.8-1.8.9-2-2-2-2 .9-1.8-.8L14 2Zm2 6.3a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4Z"/></symbol>
-<symbol id="ems-icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10"/></symbol>
+<symbol id="ems-icon-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V5m0 7h7"/></symbol>
 <symbol id="ems-icon-hospital-search" viewBox="0 0 24 24"><path fill="currentColor" d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></symbol>
 <symbol id="ems-icon-records" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 11h8m-8 4h8m-8 4h5"/></symbol>
 <symbol id="ems-icon-medical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 13h3v6H4a1 1 0 0 1-1-1zm18 0h-3v6h2a1 1 0 0 0 1-1zm-3 6c0 2-2 3-5 3m-1-14v7m-3.5-3.5h7"/></symbol>
@@ -1209,9 +1209,9 @@ if ("serviceWorker" in navigator) {
 </div>
 </section>
 <nav class="ems-bottom-nav" aria-label="화면 이동">
-    <button type="button" id="emsHomeButton" class="ems-nav-item">
-        <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-home"></use></svg>
-        <span class="ems-nav-label">홈</span>
+    <button type="button" id="emsResetButton" class="ems-nav-item">
+        <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-reset"></use></svg>
+        <span class="ems-nav-label">리셋</span>
     </button>
     <button type="button" id="transportRefusalButton" aria-haspopup="dialog" class="ems-nav-item">
         <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-records"></use></svg>
@@ -1291,7 +1291,7 @@ if ("serviceWorker" in navigator) {
 </div>
 
 <script src="./radiation-institutions.js"></script>
-<script src="./outreach-live.js?v=3"></script>
+<script src="./outreach-live.js?v=4"></script>
 <script>
 
 /* ==============================
@@ -3609,22 +3609,42 @@ document.getElementById("hospitalSearchForm").addEventListener("submit", event =
 hospitalSearchPrevious.addEventListener("click", () => searchHospitals(hospitalSearchName, hospitalSearchPage - 1));
 hospitalSearchNext.addEventListener("click", () => searchHospitals(hospitalSearchName, hospitalSearchPage + 1));
 
-document.getElementById("emsHomeButton").addEventListener("click", () => {
-    document.getElementById("emsHome").scrollIntoView({block:"start"});
-    if (currentHospitalTab === "search") {
-        if (hospitalSearchName) searchHospitals(hospitalSearchName, hospitalSearchPage);
-        return;
-    }
+document.getElementById("emsResetButton").addEventListener("click", () => {
+    selectedSymptom = null;
+    for (const button of document.querySelectorAll(".symptom.active")) button.classList.remove("active");
 
-    const capabilityKey = JSON.stringify([userLatitude, userLongitude, selectedSymptom]);
-    if (capabilityRequests.get(capabilityKey)?.expires !== Infinity) {
-        capabilityRequests.delete(capabilityKey);
-    }
-    if (currentLocationMode === "hwaseong" && prefetchedHwaseongNearby?.expires !== Infinity) {
-        prefetchedHwaseongNearby = undefined;
-    }
+    for (const field of document.querySelectorAll("#vitalSection input, #vitalSection select")) field.value = "";
+    if (document.getElementById("vitalToggleBtn").getAttribute("aria-expanded") === "true") toggleVitalSection();
+    document.getElementById("patientSummaryLine").textContent = "미입력";
+    document.querySelector(".patient-review").open = false;
+
+    hospitalSearchRequest?.abort();
+    hospitalSearchRequest = null;
+    hospitalSearchName = "";
+    hospitalSearchPage = 1;
+    document.getElementById("hospitalSearchForm").reset();
+    document.getElementById("hospitalSearchPage").textContent = "";
+    hospitalSearchResults.replaceChildren();
+    hospitalSearchPagination.hidden = true;
+    setHospitalSearchStatus("");
+
+    radiationRouteObserver?.disconnect();
+    radiationRouteRequest?.abort();
     radiationRouteOrigin = undefined;
-    refreshLocation();
+    document.getElementById("radiationHospitalList").replaceChildren();
+    document.getElementById("hospitalList").innerHTML = '<div class="empty">환자 주요 증상을 선택해 주세요.</div>';
+    setHospitalLoadingStatus("");
+
+    outreachResults.clear();
+    outreachForm.reset();
+    updateOutreachReasons();
+    delete outreachDialog.dataset.hospitalId;
+    document.getElementById("outreachHospitalName").textContent = "";
+    liveOutreach.clearHistory();
+    document.getElementById("outreachLive").open = false;
+
+    changeHospitalTab("recommend");
+    document.getElementById("emsHome").scrollIntoView({block:"start"});
 });
 
 /* ==============================

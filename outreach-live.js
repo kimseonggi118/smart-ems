@@ -26,17 +26,20 @@ const liveOutreach = (() => {
         pending.clear();
     }
 
+    function clearHistory() {
+        settle();
+        rows.replaceChildren();
+        summary.textContent = "";
+    }
+
     function disconnect(clearRows = true) {
         clearTimeout(retry);
         const previous = socket;
         socket = undefined;
         previous?.close();
         connected = false;
-        settle();
-        if (clearRows) {
-            rows.replaceChildren();
-            summary.textContent = "";
-        }
+        if (clearRows) clearHistory();
+        else settle();
         field.textContent = "";
         update(token ? "연결 대기" : "공유 기능 연결 불가");
     }
@@ -133,6 +136,7 @@ const liveOutreach = (() => {
             disconnect();
         },
         mode,
+        clearHistory,
         disconnect() { active = false; disconnect(); },
         send(hospital, result, reason) {
             if (role !== "field" || !token) return;
