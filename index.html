@@ -763,7 +763,7 @@
 
     </style>
     <link rel="stylesheet" href="./ems-blue.css?v=39">
-<link rel="stylesheet" href="./dispatch.css?v=4">
+<link rel="stylesheet" href="./dispatch.css?v=5">
 </head>
 
 <script>
@@ -1315,7 +1315,7 @@ if ("serviceWorker" in navigator) {
     </header>
     <div id="dispatchTotals" class="dispatch-totals"></div>
     <div class="dispatch-columns">
-        <section class="dispatch-card"><h2>실시간 출동 현황</h2>
+        <section class="dispatch-card dispatch-queue"><h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-ambulance"></use></svg>실시간 출동 현황</h2>
             <div class="dispatch-filters" role="group" aria-label="출동 상태 필터">
                 <button type="button" data-dispatch-filter="all" aria-pressed="true">전체</button>
                 <button type="button" data-dispatch-filter="active" aria-pressed="false">현장 활동</button>
@@ -1324,8 +1324,7 @@ if ("serviceWorker" in navigator) {
             </div>
             <div id="dispatchList" class="dispatch-list"></div>
         </section>
-        <section class="dispatch-card">
-            <h2>출동 위치</h2>
+        <section class="dispatch-card dispatch-location"><h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-pin"></use></svg>출동 위치</h2>
             <div class="dispatch-map">
                 <div id="dispatchMap" class="dispatch-map-points"></div>
             </div>
@@ -1333,7 +1332,7 @@ if ("serviceWorker" in navigator) {
             <h3>사업장별 현황</h3>
             <div id="dispatchStations" class="dispatch-stations"></div>
         </section>
-        <section class="dispatch-card dispatch-detail-card"><h2>선택된 출동 상세</h2><div id="dispatchDetail"></div></section>
+        <section class="dispatch-card dispatch-detail-card"><h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-records"></use></svg>선택된 출동 상세</h2><div id="dispatchDetail"></div></section>
     </div>
     <div class="dispatch-footer">
         <section class="dispatch-card">
@@ -1346,7 +1345,7 @@ if ("serviceWorker" in navigator) {
         </section>
     </div>
 </main>
-<script src="./dispatch.js?v=7"></script>
+<script src="./dispatch.js?v=8"></script>
 <script src="./outreach-live.js?v=4"></script>
 <script>
 
