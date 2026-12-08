@@ -13,6 +13,17 @@ const dispatch = (() => {
     const resetStatus = byId("dispatchResetStatus");
     let station, token, endpoint, resetEndpoint, socket, retry, incident, ending, selected, publishTimer;
     let incidents = [];
+    let filter = "all";
+    let imageryRequested = false;
+    let imageryFailed = false;
+    const filters = board.querySelectorAll("[data-dispatch-filter]");
+    for (const button of filters) {
+        button.onclick = () => {
+            filter = button.dataset.dispatchFilter;
+            for (const option of filters) option.setAttribute("aria-pressed", String(option === button));
+            render();
+        };
+    }
     let resetPending = false;
     let open = false;
     let location = null;
@@ -33,44 +44,89 @@ const dispatch = (() => {
         return button;
     }
 
+    function mapPosition(location) {
+        const radians = location.lat * Math.PI / 180;
+        return {
+            x: ((location.lon + 180) / 360 * 1024 - 872) / 3,
+            y: ((1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2 * 1024 - 397) / 3
+        };
+    }
+
+    function loadImagery() {
+        if (imageryRequested) return;
+        imageryRequested = true;
+        const layer = byId("dispatchImagery");
+        for (let y = 397; y < 400; y++) {
+            for (let x = 872; x < 875; x++) {
+                const tile = new Image();
+                tile.alt = "";
+                tile.referrerPolicy = "no-referrer";
+                tile.onerror = () => { imageryFailed = true; render(); };
+                tile.src = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/10/" + y + "/" + x;
+                layer.append(tile);
+            }
+        }
+    }
+
     function render() {
         incidents.sort((a, b) => Number(b.support) - Number(a.support) || b.updated - a.updated);
-        const item = incidents.find(entry => entry.id === selected) ?? incidents[0];
+        const shown = filter === "all" ? incidents : incidents.filter(entry => entry.stage === filter);
+        const item = shown.find(entry => entry.id === selected) ?? shown[0];
         selected = item?.id;
         reset.disabled = !selected || resetPending || socket?.readyState !== WebSocket.OPEN;
         byId("dispatchTotals").replaceChildren(...[
-            ["전체 사업장", Object.keys(stations).length],
-            ["진행 중 출동", incidents.length],
-            ["병원 섭외 중", incidents.filter(entry => entry.stage === "outreach").length],
-            ["이송 중", incidents.filter(entry => entry.stage === "transport").length],
-            ["지원 요청", incidents.filter(entry => entry.support).length]
-        ].map(([label, value]) => {
+            ["전체 사업장", Object.keys(stations).length, "station"],
+            ["진행 중 출동", incidents.length, "ambulance"],
+            ["병원 섭외 중", incidents.filter(entry => entry.stage === "outreach").length, "medical"],
+            ["이송 중", incidents.filter(entry => entry.stage === "transport").length, "route"],
+            ["지원 요청", incidents.filter(entry => entry.support).length, "phone"]
+        ].map(([label, value, icon]) => {
             const card = node("div", "", "dispatch-tile");
-            card.append(node("span", label), node("strong", value));
+            const template = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            template.setAttribute("viewBox", "0 0 24 24");
+            template.setAttribute("aria-hidden", "true");
+            const use = document.createElementNS(template.namespaceURI, "use");
+            use.setAttribute("href", "#ems-icon-" + icon);
+            template.append(use);
+            card.append(template, node("span", label), node("strong", value));
             return card;
         }));
-        byId("dispatchList").replaceChildren(...(incidents.length ? incidents.map(entry =>
-            selectButton(entry, [stations[entry.station], statuses[entry.stage], entry.support && "지원 요청", clock.format(entry.started)]
-                .filter(Boolean).join(" · "))) : [node("p", "진행 중인 출동이 없습니다.")]));
+        byId("dispatchList").replaceChildren(...(shown.length ? shown.map(entry => {
+            const card = selectButton(entry, "");
+            card.append(node("strong", stations[entry.station]), node("time", clock.format(entry.started)),
+                node("span", statuses[entry.stage], "dispatch-badge"),
+                node("span", entry.support ? "지원 요청" : "", "dispatch-support-label"));
+            card.dataset.stage = entry.stage;
+            card.dataset.support = String(entry.support);
+            return card;
+        }) : [node("p", "표시할 출동이 없습니다.")]));
         byId("dispatchStations").replaceChildren(...Object.entries(stations).map(([key, name]) => {
             const count = incidents.filter(entry => entry.station === key).length;
-            return node("div", name + " · " + (count ? "출동 " + count + "건" : "공유 중인 출동 없음"), "dispatch-tile");
+            const card = node("div", "", "dispatch-tile");
+            card.append(node("strong", name), node("small", count ? "출동 " + count + "건" : "공유 중인 출동 없음"));
+            return card;
         }));
 
         const map = byId("dispatchMap");
         map.replaceChildren();
-        const located = incidents.filter(entry => entry.location);
+        const located = shown.filter(entry => entry.location);
+        const points = located.map(entry => mapPosition(entry.location));
+        const satellite = !imageryFailed && points.every(point => point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1);
+        byId("dispatchImagery").hidden = !satellite;
+        byId("dispatchMapSource").textContent = satellite
+            ? "위성영상 © Esri, Maxar, Earthstar Geographics 및 GIS 사용자 커뮤니티"
+            : "공유된 GPS 위치의 상대 배치 · 위쪽이 북쪽";
         if (!located.length) map.append(node("p", "공유된 출동 위치가 없습니다."));
         else {
-            const latitudes = located.map(entry => entry.location.lat);
-            const longitudes = located.map(entry => entry.location.lon);
-            const minLat = Math.min(...latitudes), minLon = Math.min(...longitudes);
-            const latSpan = Math.max(...latitudes) - minLat || 0.01;
-            const lonSpan = Math.max(...longitudes) - minLon || 0.01;
-            for (const entry of located) {
+            const xs = points.map(point => point.x), ys = points.map(point => point.y);
+            const minX = Math.min(...xs), minY = Math.min(...ys);
+            const spanX = Math.max(...xs) - minX, spanY = Math.max(...ys) - minY;
+            for (const [index, entry] of located.entries()) {
                 const point = selectButton(entry, stations[entry.station]);
-                point.style.left = (located.length === 1 ? 50 : 18 + 64 * (entry.location.lon - minLon) / lonSpan) + "%";
-                point.style.top = (located.length === 1 ? 50 : 82 - 64 * (entry.location.lat - minLat) / latSpan) + "%";
+                const {x, y} = points[index];
+                point.dataset.stage = entry.stage;
+                point.style.left = (satellite ? x * 100 : spanX ? 12 + 76 * (x - minX) / spanX : 50) + "%";
+                point.style.top = (satellite ? y * 100 : spanY ? 12 + 76 * (y - minY) / spanY : 50) + "%";
                 map.append(point);
             }
         }
@@ -90,24 +146,34 @@ const dispatch = (() => {
         }
         const v = item.vitals;
         const vitals = [
-            v.consciousness && "의식 " + v.consciousness,
-            v.sbp != null && v.dbp != null && "혈압 " + v.sbp + "/" + v.dbp,
-            v.heartRate != null && "맥박 " + v.heartRate,
-            v.respRate != null && "호흡 " + v.respRate,
-            v.spo2 != null && "SpO₂ " + v.spo2 + "%"
-        ].filter(Boolean);
+            ["의식", v.consciousness],
+            ["혈압", v.sbp != null && v.dbp != null ? v.sbp + "/" + v.dbp : null],
+            ["맥박", v.heartRate],
+            ["호흡", v.respRate],
+            ["SpO₂", v.spo2 != null ? v.spo2 + "%" : null]
+        ];
+        const vitalGrid = node("div", "", "dispatch-vitals");
+        for (const [label, value] of vitals) {
+            const cell = node("div", "");
+            cell.append(node("span", label), node("strong", value ?? "—"));
+            vitalGrid.append(cell);
+        }
         const symptom = {"화학방사선":"방사선", "심뇌혈관":"심·뇌혈관", "일반":"일반 응급"}[item.symptom] ?? item.symptom;
         detail.append(node("h3", stations[item.station] + " · " + (symptom || "증상 미선택")),
             node("p", statuses[item.stage] + (item.support ? " · 지원 요청" : "")),
-            node("h3", "환자 정보 요약"), node("p", vitals.join(" · ") || "입력된 바이탈이 없습니다."),
+            node("h3", "환자 정보 요약"), vitalGrid,
             node("h3", "병원 섭외 현황"));
         for (const row of [...item.hospitals].sort((a, b) => b.time - a.time)) {
-            detail.append(node("p", [clock.format(row.time), row.hospital, results[row.result], row.reason].filter(Boolean).join(" · ")));
+            const result = node("p", "", "dispatch-hospital");
+            const badge = node("span", results[row.result], "dispatch-badge");
+            badge.dataset.result = row.result;
+            result.append(node("strong", row.hospital), badge, node("small", [clock.format(row.time), row.reason].filter(Boolean).join(" · ")));
+            detail.append(result);
         }
         if (!item.hospitals.length) detail.append(node("p", "저장된 섭외 결과가 없습니다."));
         detail.append(node("h3", "진행 이력"));
         for (const entry of item.history) {
-            detail.append(node("p", clock.format(entry.time) + " · " + statuses[entry.stage] + (entry.support ? " · 지원 요청" : "")));
+            detail.append(node("p", clock.format(entry.time) + " · " + statuses[entry.stage] + (entry.support ? " · 지원 요청" : ""), "dispatch-history"));
         }
     }
 
@@ -266,6 +332,7 @@ const dispatch = (() => {
         start() {
             if (!token) return;
             board.hidden = station !== "integrated";
+            if (station === "integrated") loadImagery();
             panel.hidden = station === "integrated";
             connection.textContent = fieldStatus.textContent = "연결 중";
             open = true;

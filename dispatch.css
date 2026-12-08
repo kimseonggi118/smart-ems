@@ -49,3 +49,86 @@
 @media (max-width: 850px) { .dispatch-columns { grid-template-columns: 1fr; } }
 
 .dispatch-alerts { margin-top: 10px; }
+
+.dispatch-board {
+    width: min(98vw, 1680px);
+    padding: 14px;
+    background: #f3f7fc;
+    color: #112644;
+    box-shadow: 0 4px 20px #163a6810;
+}
+.dispatch-board > .dispatch-header {
+    background: #fff;
+    color: #112644;
+    padding: 12px;
+    border: 1px solid #d9e5f3;
+    border-radius: 12px;
+}
+.dispatch-board .dispatch-header h1 { font-size: clamp(1.15rem, 2vw, 1.75rem); }
+.dispatch-brand { display: flex; align-items: center; gap: 6px; font-weight: 800; color: #155498; }
+.dispatch-brand svg { width: 21px; height: 21px; }
+#dispatchConnection, #dispatchResetStatus { color: #266247; font-size: .83rem; }
+.dispatch-totals { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dispatch-totals .dispatch-tile {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 2px 12px;
+    background: linear-gradient(135deg, white, #edf5ff);
+}
+.dispatch-totals svg { grid-row: span 2; width: 34px; height: 34px; color: #1e63a9; }
+.dispatch-totals .dispatch-tile:last-child svg { color: #9b5710; }
+.dispatch-columns { grid-template-columns: minmax(190px, 1fr) minmax(300px, 2.25fr) minmax(225px, 1.32fr); }
+.dispatch-card { min-width: 0; box-shadow: 0 2px 8px #163a680a; }
+.dispatch-filters { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+.dispatch-filters button { font-size: .74rem; }
+.dispatch-list button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    text-align: start;
+    gap: 6px;
+    background: #f6faff;
+    border-inline-start: 4px solid #4385c6;
+}
+.dispatch-list button[data-stage="outreach"] { border-inline-start-color: #ca8a29; }
+.dispatch-list button[data-stage="transport"] { border-inline-start-color: #27855a; }
+.dispatch-list button[data-support="true"] { border-inline-start-color: #b73648; }
+.dispatch-list button[aria-pressed="true"] { background: #e4f0ff; color: #103864; outline: 1px solid #2575d1; }
+.dispatch-list time, .dispatch-support-label { color: #4b5d73; font-size: .76rem; }
+.dispatch-badge {
+    width: fit-content;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #e5effb;
+    color: #20558c;
+    font-size: .75rem;
+    font-weight: 700;
+}
+[data-stage="outreach"] .dispatch-badge, .dispatch-badge[data-result="pending"] { background: #fff0d7; color: #854a00; }
+[data-stage="transport"] .dispatch-badge, .dispatch-badge[data-result="confirmed"] { background: #dff4e6; color: #17653c; }
+.dispatch-badge[data-result="rejected"] { background: #fce9ed; color: #a02d43; }
+.dispatch-map { aspect-ratio: 1.3; overflow: hidden; display: block; isolation: isolate; }
+.dispatch-imagery, .dispatch-map-points { position: absolute; inset: 0; }
+.dispatch-imagery { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); }
+.dispatch-imagery img { width: 100%; height: 100%; }
+.dispatch-map-points p { position: absolute; bottom: 8px; left: 8px; padding: 4px 8px; background: #fff; border-radius: 6px; }
+.dispatch-map button { box-shadow: 0 2px 8px #11264460; }
+.dispatch-map button[data-stage="outreach"] { border-bottom: 3px solid #ca8a29; }
+.dispatch-map button[data-stage="transport"] { border-bottom: 3px solid #27855a; }
+.dispatch-stations { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 5px; }
+.dispatch-stations .dispatch-tile { padding: 7px; background: #f5f9ff; }
+.dispatch-stations .dispatch-tile strong { font-size: .78rem; }
+.dispatch-stations small { font-size: .7rem; }
+.dispatch-vitals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.dispatch-vitals div { display: grid; gap: 3px; text-align: center; background: #edf5ff; border-radius: 5px; padding: 6px 2px; font-size: .74rem; }
+.dispatch-vitals strong { font-size: .92rem; }
+.dispatch-hospital { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; padding: 6px; background: #f2f7fd; border-radius: 5px; font-size: .84rem; }
+.dispatch-hospital small { margin: 0; color: #4b5d73; }
+.dispatch-history { border-inline-start: 2px solid #84b5e4; padding: 4px 8px; font-size: .84rem; }
+.dispatch-alerts p { font-size: .86rem; }
+@media (max-width: 950px) {
+    .dispatch-columns { grid-template-columns: 1fr; }
+    .dispatch-totals { grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); }
+    .dispatch-totals svg { width: 24px; height: 24px; }
+}

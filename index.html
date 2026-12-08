@@ -763,7 +763,7 @@
 
     </style>
     <link rel="stylesheet" href="./ems-blue.css?v=39">
-<link rel="stylesheet" href="./dispatch.css?v=2">
+<link rel="stylesheet" href="./dispatch.css?v=3">
 </head>
 
 <script>
@@ -1301,7 +1301,8 @@ if ("serviceWorker" in navigator) {
 
 <script src="./radiation-institutions.js"></script>
 <main id="dispatchBoard" class="dispatch-board" hidden>
-    <header>
+    <header class="dispatch-header">
+        <span class="dispatch-brand"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-medical"></use></svg>통합관제센터</span>
         <h1>구급 이송 통합 관제 시스템</h1>
         <span id="dispatchConnection" role="status"></span>
         <span id="dispatchResetStatus" role="status"></span>
@@ -1314,11 +1315,22 @@ if ("serviceWorker" in navigator) {
     </header>
     <div id="dispatchTotals" class="dispatch-totals"></div>
     <div class="dispatch-columns">
-        <section class="dispatch-card"><h2>실시간 출동 현황</h2><div id="dispatchList" class="dispatch-list"></div></section>
+        <section class="dispatch-card"><h2>실시간 출동 현황</h2>
+            <div class="dispatch-filters" role="group" aria-label="출동 상태 필터">
+                <button type="button" data-dispatch-filter="all" aria-pressed="true">전체</button>
+                <button type="button" data-dispatch-filter="active" aria-pressed="false">현장 활동</button>
+                <button type="button" data-dispatch-filter="outreach" aria-pressed="false">병원 섭외 중</button>
+                <button type="button" data-dispatch-filter="transport" aria-pressed="false">이송 중</button>
+            </div>
+            <div id="dispatchList" class="dispatch-list"></div>
+        </section>
         <section class="dispatch-card">
-            <h2>출동 위치</h2>
-            <div id="dispatchMap" class="dispatch-map"></div>
-            <small>공유된 GPS 위치의 상대 배치 · 위쪽이 북쪽</small>
+            <h2>통합 지도</h2>
+            <div class="dispatch-map">
+                <div id="dispatchImagery" class="dispatch-imagery" aria-hidden="true"></div>
+                <div id="dispatchMap" class="dispatch-map-points"></div>
+            </div>
+            <small id="dispatchMapSource">위성영상 © Esri, Maxar, Earthstar Geographics 및 GIS 사용자 커뮤니티</small>
             <h3>사업장별 현황</h3>
             <div id="dispatchStations" class="dispatch-stations"></div>
         </section>
@@ -1326,7 +1338,7 @@ if ("serviceWorker" in navigator) {
     </div>
     <section class="dispatch-card dispatch-alerts"><h2>주요 알림</h2><div id="dispatchAlerts"></div></section>
 </main>
-<script src="./dispatch.js?v=5"></script>
+<script src="./dispatch.js?v=6"></script>
 <script src="./outreach-live.js?v=4"></script>
 <script>
 
