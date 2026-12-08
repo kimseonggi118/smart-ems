@@ -763,7 +763,7 @@
 
     </style>
     <link rel="stylesheet" href="./ems-blue.css?v=39">
-<link rel="stylesheet" href="./dispatch.css?v=3">
+<link rel="stylesheet" href="./dispatch.css?v=4">
 </head>
 
 <script>
@@ -1325,20 +1325,28 @@ if ("serviceWorker" in navigator) {
             <div id="dispatchList" class="dispatch-list"></div>
         </section>
         <section class="dispatch-card">
-            <h2>통합 지도</h2>
+            <h2>출동 위치</h2>
             <div class="dispatch-map">
-                <div id="dispatchImagery" class="dispatch-imagery" aria-hidden="true"></div>
                 <div id="dispatchMap" class="dispatch-map-points"></div>
             </div>
-            <small id="dispatchMapSource">위성영상 © Esri, Maxar, Earthstar Geographics 및 GIS 사용자 커뮤니티</small>
+            <small>공유된 GPS 위치의 상대 배치 · 위쪽이 북쪽</small>
             <h3>사업장별 현황</h3>
             <div id="dispatchStations" class="dispatch-stations"></div>
         </section>
-        <section class="dispatch-card"><h2>선택된 출동 상세</h2><div id="dispatchDetail"></div></section>
+        <section class="dispatch-card dispatch-detail-card"><h2>선택된 출동 상세</h2><div id="dispatchDetail"></div></section>
     </div>
-    <section class="dispatch-card dispatch-alerts"><h2>주요 알림</h2><div id="dispatchAlerts"></div></section>
+    <div class="dispatch-footer">
+        <section class="dispatch-card">
+            <h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-ambulance"></use></svg>소방대 운영 현황</h2>
+            <div id="dispatchOperations" class="dispatch-operations"></div>
+        </section>
+        <section class="dispatch-card dispatch-alerts">
+            <h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-pulse"></use></svg>주요 알림</h2>
+            <div id="dispatchAlerts"></div>
+        </section>
+    </div>
 </main>
-<script src="./dispatch.js?v=6"></script>
+<script src="./dispatch.js?v=7"></script>
 <script src="./outreach-live.js?v=4"></script>
 <script>
 

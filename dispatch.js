@@ -14,8 +14,6 @@ const dispatch = (() => {
     let station, token, endpoint, resetEndpoint, socket, retry, incident, ending, selected, publishTimer;
     let incidents = [];
     let filter = "all";
-    let imageryRequested = false;
-    let imageryFailed = false;
     const filters = board.querySelectorAll("[data-dispatch-filter]");
     for (const button of filters) {
         button.onclick = () => {
@@ -44,28 +42,20 @@ const dispatch = (() => {
         return button;
     }
 
-    function mapPosition(location) {
-        const radians = location.lat * Math.PI / 180;
-        return {
-            x: ((location.lon + 180) / 360 * 1024 - 872) / 3,
-            y: ((1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2 * 1024 - 397) / 3
-        };
+    function icon(name) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        const use = document.createElementNS(svg.namespaceURI, "use");
+        use.setAttribute("href", "#ems-icon-" + name);
+        svg.append(use);
+        return svg;
     }
 
-    function loadImagery() {
-        if (imageryRequested) return;
-        imageryRequested = true;
-        const layer = byId("dispatchImagery");
-        for (let y = 397; y < 400; y++) {
-            for (let x = 872; x < 875; x++) {
-                const tile = new Image();
-                tile.alt = "";
-                tile.referrerPolicy = "no-referrer";
-                tile.onerror = () => { imageryFailed = true; render(); };
-                tile.src = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/10/" + y + "/" + x;
-                layer.append(tile);
-            }
-        }
+    function badge(label, tone) {
+        const badge = node("span", label, "dispatch-badge");
+        badge.dataset.result = tone;
+        return badge;
     }
 
     function render() {
@@ -80,17 +70,16 @@ const dispatch = (() => {
             ["병원 섭외 중", incidents.filter(entry => entry.stage === "outreach").length, "medical"],
             ["이송 중", incidents.filter(entry => entry.stage === "transport").length, "route"],
             ["지원 요청", incidents.filter(entry => entry.support).length, "phone"]
-        ].map(([label, value, icon]) => {
+        ].map(([label, value, iconName]) => {
             const card = node("div", "", "dispatch-tile");
-            const template = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-            template.setAttribute("viewBox", "0 0 24 24");
-            template.setAttribute("aria-hidden", "true");
-            const use = document.createElementNS(template.namespaceURI, "use");
-            use.setAttribute("href", "#ems-icon-" + icon);
-            template.append(use);
-            card.append(template, node("span", label), node("strong", value));
+            card.append(icon(iconName), node("span", label), node("strong", value), icon(iconName));
             return card;
         }));
+        for (const button of filters) {
+            const stage = button.dataset.dispatchFilter;
+            const count = stage === "all" ? incidents.length : incidents.filter(entry => entry.stage === stage).length;
+            button.textContent = (statuses[stage] ?? "전체") + " " + count;
+        }
         byId("dispatchList").replaceChildren(...(shown.length ? shown.map(entry => {
             const card = selectButton(entry, "");
             card.append(node("strong", stations[entry.station]), node("time", clock.format(entry.started)),
@@ -100,33 +89,38 @@ const dispatch = (() => {
             card.dataset.support = String(entry.support);
             return card;
         }) : [node("p", "표시할 출동이 없습니다.")]));
-        byId("dispatchStations").replaceChildren(...Object.entries(stations).map(([key, name]) => {
-            const count = incidents.filter(entry => entry.station === key).length;
+        const summary = Object.entries(stations).map(([key, name]) => {
+            const entries = incidents.filter(entry => entry.station === key);
+            const label = entries.some(entry => entry.support) ? "지원 요청" : statuses[entries[0]?.stage] ?? "공유 출동 없음";
+            return {name, count:entries.length, label};
+        });
+        byId("dispatchStations").replaceChildren(...summary.map(({name, count}) => {
             const card = node("div", "", "dispatch-tile");
-            card.append(node("strong", name), node("small", count ? "출동 " + count + "건" : "공유 중인 출동 없음"));
+            card.append(node("strong", name), node("small", "출동 " + count + "건"));
+            return card;
+        }));
+        byId("dispatchOperations").replaceChildren(...summary.map(({name, count, label}) => {
+            const card = node("article", "", "dispatch-operation");
+            card.append(node("strong", name), badge(label, count ? "pending" : "idle"),
+                node("small", "진행 중 출동 " + count + "건"));
             return card;
         }));
 
         const map = byId("dispatchMap");
         map.replaceChildren();
         const located = shown.filter(entry => entry.location);
-        const points = located.map(entry => mapPosition(entry.location));
-        const satellite = !imageryFailed && points.every(point => point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1);
-        byId("dispatchImagery").hidden = !satellite;
-        byId("dispatchMapSource").textContent = satellite
-            ? "위성영상 © Esri, Maxar, Earthstar Geographics 및 GIS 사용자 커뮤니티"
-            : "공유된 GPS 위치의 상대 배치 · 위쪽이 북쪽";
         if (!located.length) map.append(node("p", "공유된 출동 위치가 없습니다."));
         else {
-            const xs = points.map(point => point.x), ys = points.map(point => point.y);
+            const xs = located.map(entry => entry.location.lon);
+            const ys = located.map(entry => -entry.location.lat);
             const minX = Math.min(...xs), minY = Math.min(...ys);
             const spanX = Math.max(...xs) - minX, spanY = Math.max(...ys) - minY;
             for (const [index, entry] of located.entries()) {
-                const point = selectButton(entry, stations[entry.station]);
-                const {x, y} = points[index];
+                const point = selectButton(entry, "");
+                point.append(icon("pin"), node("span", stations[entry.station]));
                 point.dataset.stage = entry.stage;
-                point.style.left = (satellite ? x * 100 : spanX ? 12 + 76 * (x - minX) / spanX : 50) + "%";
-                point.style.top = (satellite ? y * 100 : spanY ? 12 + 76 * (y - minY) / spanY : 50) + "%";
+                point.style.left = (spanX ? 18 + 64 * (xs[index] - minX) / spanX : 50) + "%";
+                point.style.top = (spanY ? 16 + 68 * (ys[index] - minY) / spanY : 50) + "%";
                 map.append(point);
             }
         }
@@ -140,11 +134,16 @@ const dispatch = (() => {
             node("p", clock.format(alert.time) + " · " + alert.text)) : [node("p", "표시할 알림이 없습니다.")]));
         const detail = byId("dispatchDetail");
         detail.replaceChildren();
-        if (!item) {
-            detail.append(node("p", "출동이 등록되면 상세 정보가 표시됩니다."));
-            return;
+        const title = node("div", "", "dispatch-detail-title");
+        if (item) {
+            title.append(node("strong", stations[item.station]), node("time", clock.format(item.started)),
+                badge(statuses[item.stage], item.stage === "transport" ? "confirmed" : "pending"));
+            if (item.support) title.append(badge("지원 요청", "rejected"));
+        } else {
+            title.append(node("strong", "선택된 출동 없음"), node("small", "출동 목록에서 확인할 건을 선택하세요."));
         }
-        const v = item.vitals;
+        detail.append(title);
+        const v = item?.vitals ?? {};
         const vitals = [
             ["의식", v.consciousness],
             ["혈압", v.sbp != null && v.dbp != null ? v.sbp + "/" + v.dbp : null],
@@ -158,21 +157,20 @@ const dispatch = (() => {
             cell.append(node("span", label), node("strong", value ?? "—"));
             vitalGrid.append(cell);
         }
-        const symptom = {"화학방사선":"방사선", "심뇌혈관":"심·뇌혈관", "일반":"일반 응급"}[item.symptom] ?? item.symptom;
-        detail.append(node("h3", stations[item.station] + " · " + (symptom || "증상 미선택")),
-            node("p", statuses[item.stage] + (item.support ? " · 지원 요청" : "")),
-            node("h3", "환자 정보 요약"), vitalGrid,
-            node("h3", "병원 섭외 현황"));
-        for (const row of [...item.hospitals].sort((a, b) => b.time - a.time)) {
+        const symptom = item ? ({"화학방사선":"방사선", "심뇌혈관":"심·뇌혈관", "일반":"일반 응급"}[item.symptom] ?? item.symptom) : "";
+        if (symptom) detail.append(node("p", "주요 증상 · " + symptom, "dispatch-symptom"));
+        detail.append(node("h3", "환자 정보 요약"), vitalGrid, node("h3", "병원 섭외 현황"));
+        for (const row of [...(item?.hospitals ?? [])].sort((a, b) => b.time - a.time)) {
             const result = node("p", "", "dispatch-hospital");
             const badge = node("span", results[row.result], "dispatch-badge");
             badge.dataset.result = row.result;
             result.append(node("strong", row.hospital), badge, node("small", [clock.format(row.time), row.reason].filter(Boolean).join(" · ")));
             detail.append(result);
         }
-        if (!item.hospitals.length) detail.append(node("p", "저장된 섭외 결과가 없습니다."));
+        if (!item?.hospitals.length) detail.append(node("p", "저장된 섭외 결과가 없습니다."));
         detail.append(node("h3", "진행 이력"));
-        for (const entry of item.history) {
+        if (!item?.history.length) detail.append(node("p", "표시할 진행 이력이 없습니다."));
+        for (const entry of item?.history ?? []) {
             detail.append(node("p", clock.format(entry.time) + " · " + statuses[entry.stage] + (entry.support ? " · 지원 요청" : ""), "dispatch-history"));
         }
     }
@@ -332,7 +330,6 @@ const dispatch = (() => {
         start() {
             if (!token) return;
             board.hidden = station !== "integrated";
-            if (station === "integrated") loadImagery();
             panel.hidden = station === "integrated";
             connection.textContent = fieldStatus.textContent = "연결 중";
             open = true;
