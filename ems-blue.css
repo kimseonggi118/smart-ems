@@ -582,3 +582,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: 8px;
 }
+
+.workplace-login {
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    padding: 4px 7px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}

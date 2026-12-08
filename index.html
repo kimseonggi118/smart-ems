@@ -762,7 +762,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=39">
+    <link rel="stylesheet" href="./ems-blue.css?v=40">
 <link rel="stylesheet" href="./dispatch.css?v=5">
 </head>
 
@@ -835,13 +835,13 @@ if ("serviceWorker" in navigator) {
                 <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
                 <span class="workplace-check" aria-label="선택됨">✓</span>
             </li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="giheung"><strong>기흥소방대</strong><span>사업장 계정</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="giheung"><strong>기흥소방대</strong><button type="button" class="workplace-login" data-login-id="기흥구급" aria-label="기흥소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
             <li class="workplace-option workplace-pending" data-dispatch-station="integrated" hidden><strong>통합관제센터</strong><span>전용 계정</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek1"><strong>평택1소방대</strong><span>사업장 계정</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek2"><strong>평택2소방대</strong><span>사업장 계정</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek3"><strong>평택3소방대</strong><span>사업장 계정</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="cheonan"><strong>천안소방대</strong><span>사업장 계정</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="onyang"><strong>온양소방대</strong><span>사업장 계정</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek1"><strong>평택1소방대</strong><button type="button" class="workplace-login" data-login-id="평택1구급" aria-label="평택1소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek2"><strong>평택2소방대</strong><button type="button" class="workplace-login" data-login-id="평택2구급" aria-label="평택2소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek3"><strong>평택3소방대</strong><button type="button" class="workplace-login" data-login-id="평택3구급" aria-label="평택3소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="cheonan"><strong>천안소방대</strong><button type="button" class="workplace-login" data-login-id="천안구급" aria-label="천안소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="onyang"><strong>온양소방대</strong><button type="button" class="workplace-login" data-login-id="온양구급" aria-label="온양소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
         </ul>
         <button type="button" class="refresh" id="selectHwaseong">선택 완료</button>
     </section>
@@ -3724,6 +3724,15 @@ const emsApp = document.getElementById("emsApp");
 const loginUrl = document.querySelector('meta[name="ems-login-url"]').content;
 const loginForm = document.getElementById("loginForm");
 let accountStation = "hwaseong";
+for (const button of workplaceScreen.querySelectorAll("[data-login-id]")) {
+    button.addEventListener("click", () => {
+        workplaceScreen.hidden = true;
+        loginScreen.hidden = false;
+        loginStatus.textContent = "선택한 사업장 계정으로 로그인해 주세요.";
+        document.getElementById("loginUsername").value = button.dataset.loginId;
+        document.getElementById("loginPassword").focus();
+    });
+}
 document.getElementById("dispatchBack").addEventListener("click", () => {
     dispatch.stop();
     document.getElementById("dispatchBoard").hidden = true;
@@ -3764,6 +3773,9 @@ loginForm.addEventListener("submit", async function(event) {
                     option.hidden = option.dataset.dispatchStation !== accountStation;
                     if (!option.hidden) {
                         option.classList.remove("workplace-pending");
+                        const switchButton = option.querySelector("[data-login-id]");
+                        if (switchButton) switchButton.hidden = true;
+                        option.lastElementChild.hidden = false;
                         option.lastElementChild.textContent = "✓";
                     }
                 }

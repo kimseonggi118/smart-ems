@@ -1,4 +1,4 @@
-const CACHE_NAME = "smart-ems-v70";
+const CACHE_NAME = "smart-ems-v71";
 
 const APP_FILES = [
     "./",
@@ -10,7 +10,7 @@ const APP_FILES = [
     "./outreach-live.js?v=4",
     "./dispatch.js?v=8",
     "./dispatch.css?v=5",
-    "./ems-blue.css?v=39"
+    "./ems-blue.css?v=40"
 ];
 
 self.addEventListener("install", function(event) {
