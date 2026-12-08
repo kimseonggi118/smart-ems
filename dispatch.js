@@ -182,14 +182,19 @@ const dispatch = (() => {
 
     byId("dispatchStart").onclick = () => {
         incident = {id:crypto.randomUUID(), stage:"active", support:false};
-        byId("dispatchStage").value = incident.stage;
+        byId("dispatchOutreach").setAttribute("aria-pressed", "false");
         byId("dispatchSupport").setAttribute("aria-pressed", "false");
         byId("dispatchStart").hidden = true;
         byId("dispatchActions").hidden = false;
         publish();
     };
     byId("dispatchEnd").onclick = end;
-    byId("dispatchStage").onchange = event => { incident.stage = event.target.value; publish(); };
+    byId("dispatchOutreach").onclick = event => {
+        const outreach = incident.stage !== "outreach";
+        incident.stage = outreach ? "outreach" : "active";
+        event.currentTarget.setAttribute("aria-pressed", String(outreach));
+        publish();
+    };
     byId("dispatchSupport").onclick = event => {
         incident.support = !incident.support;
         event.currentTarget.setAttribute("aria-pressed", String(incident.support));
@@ -231,7 +236,7 @@ const dispatch = (() => {
             hospitals.set(hospital, {hospital, result, reason});
             if (incident.stage === "active") {
                 incident.stage = "outreach";
-                byId("dispatchStage").value = "outreach";
+                byId("dispatchOutreach").setAttribute("aria-pressed", "true");
             }
             publish();
         }

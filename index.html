@@ -868,11 +868,7 @@ if ("serviceWorker" in navigator) {
             <div id="locationStatus" class="location-status">위치 확인 대기</div>
             <div id="locationDetail" class="location-detail">현재 위치를 확인합니다.</div>
         </div>
-        <button type="button" class="refresh" onclick="refreshLocation()" aria-label="위치 갱신"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-refresh"></use></svg> 갱신</button>
-    </div>
-    <div class="mode-switch" role="group" aria-label="병원 검색 기준 위치">
-        <button type="button" id="emsModeButton" aria-pressed="true"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-ambulance"></use></svg> 구급대원</button>
-        <button type="button" id="hwaseongModeButton" aria-pressed="false"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-station"></use></svg> 화성소방대</button>
+        <button type="button" class="refresh" onclick="getLocation()" aria-label="위치 갱신"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-refresh"></use></svg> 갱신</button>
     </div>
 </div>
 
@@ -881,13 +877,7 @@ if ("serviceWorker" in navigator) {
     <small id="dispatchFieldStatus" role="status"></small>
     <button type="button" id="dispatchStart">출동 시작</button>
     <div id="dispatchActions" class="dispatch-actions" hidden>
-        <label>진행 상태
-            <select id="dispatchStage">
-                <option value="active">현장 활동</option>
-                <option value="outreach">병원 섭외 중</option>
-                <option value="transport">이송 중</option>
-            </select>
-        </label>
+        <button type="button" id="dispatchOutreach" aria-pressed="false">병원 섭외 중</button>
         <button type="button" id="dispatchSupport" aria-pressed="false">지원 요청</button>
         <button type="button" id="dispatchEnd">출동 종료</button>
     </div>
@@ -1276,10 +1266,7 @@ if ("serviceWorker" in navigator) {
         <button type="button" class="ems-dialog-close" data-theme-choice="light" aria-pressed="true">밝게</button>
         <button type="button" class="ems-dialog-close" data-theme-choice="dark" aria-pressed="false">어둡게</button>
     </div>
-    <p>병원 검색 기준 위치를 선택하세요.</p>
     <div class="ems-dialog-options">
-        <button type="button" class="refresh" id="settingsGpsMode">구급대원 GPS</button>
-        <button type="button" class="refresh" id="settingsHwaseongMode">화성소방대 고정 위치</button>
         <button type="button" class="refresh" id="changeWorkplaceButton">사업장 변경</button>
     </div>
     <form method="dialog"><button type="submit" class="ems-dialog-close">닫기</button></form>
@@ -1332,7 +1319,7 @@ if ("serviceWorker" in navigator) {
     </div>
     <section class="dispatch-card dispatch-alerts"><h2>주요 알림</h2><div id="dispatchAlerts"></div></section>
 </main>
-<script src="./dispatch.js"></script>
+<script src="./dispatch.js?v=2"></script>
 <script src="./outreach-live.js?v=4"></script>
 <script>
 
@@ -1372,37 +1359,6 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
 
     return R * c;
 }
-
-    // 현재 선택된 위치 모드
-let currentLocationMode = "ems";
-const locationModeKey = "smart-ems-location-mode";
-
-function savedLocationMode() {
-    try { return localStorage.getItem(locationModeKey) === "ems" ? "ems" : "hwaseong"; }
-    catch { return "hwaseong"; }
-}
-
-function rememberLocationMode(mode) {
-    try { localStorage.setItem(locationModeKey, mode); } catch { /* Storage is optional. */ }
-}
-
-// 위치 갱신 버튼 처리
-function refreshLocation() {
-
-    if (currentLocationMode === "hwaseong") {
-
-        document.getElementById("hwaseongModeButton")
-            .click();
-
-    } else {
-
-        getLocation();
-
-    }
-
-}
-
-
 
 function getLocation() {
 
@@ -1497,32 +1453,6 @@ let nearbyHospitalPosition;
 let nearbyRequest;
 const capabilityRequests = new Map();
 const capabilityLifetimeMs = 30_000;
-const hwaseongPosition = { lat: 37.2162201, lon: 127.0711880 };
-const recommendationSymptoms = ["외상", "화상", "심뇌혈관", "일반"];
-let prefetchedHwaseongNearby;
-
-function prefetchHwaseongRecommendations() {
-    const { lat, lon } = hwaseongPosition;
-    if (!prefetchedHwaseongNearby || prefetchedHwaseongNearby.expires <= Date.now()) {
-        const entry = { expires: Infinity };
-        entry.result = fetchNearbyHospitalXml(lat, lon, AbortSignal.timeout(15_000)).then(
-            xml => {
-                entry.expires = Date.now() + capabilityLifetimeMs;
-                return xml;
-            },
-            () => {
-                entry.expires = 0;
-                return null;
-            }
-        );
-        prefetchedHwaseongNearby = entry;
-    }
-
-    for (const symptom of recommendationSymptoms) {
-        getHospitalCapabilities(lat, lon, symptom);
-    }
-}
-
 async function fetchNearbyHospitalXml(lat, lon, signal) {
     const url = new URL("https://smart-ems-api.tjdrl118.workers.dev/");
     url.search = new URLSearchParams({ lat, lon });
@@ -1662,11 +1592,7 @@ async function loadNearbyHospitals() {
 
     try {
 
-        const prefetched = lat === hwaseongPosition.lat && lon === hwaseongPosition.lon
-            && prefetchedHwaseongNearby?.expires > Date.now()
-            ? await prefetchedHwaseongNearby.result : null;
-        if (request.signal.aborted) return;
-        const xmlText = prefetched ?? await fetchNearbyHospitalXml(
+        const xmlText = await fetchNearbyHospitalXml(
             lat, lon, AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
         );
         if (request.signal.aborted || lat !== userLatitude || lon !== userLongitude) return;
@@ -3697,50 +3623,6 @@ document.getElementById("emsResetButton").addEventListener("click", () => {
    시작
 ============================== */
 
-document.getElementById("hwaseongModeButton")
-    .addEventListener("click", function() {
-
-        // 화성소방대 모드 저장
-        currentLocationMode = "hwaseong";
-        rememberLocationMode("hwaseong");
-        liveOutreach.mode("center");
-        dispatch.location(null, null);
-
-        userLatitude = hwaseongPosition.lat;
-        userLongitude = hwaseongPosition.lon;
-
-
-        document.getElementById("locationStatus")
-            .innerText =
-            "화성소방대 고정 위치";
-
-        document.getElementById("locationDetail")
-            .innerText =
-            "위도 37.21622 / 경도 127.07119";
-
-        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "true");
-        document.getElementById("emsModeButton").setAttribute("aria-pressed", "false");
-
-        loadNearbyHospitals();
-
-    });
-
-    // 🚑 구급대원 모드 - 현재 GPS 위치 사용
-document.getElementById("emsModeButton")
-    .addEventListener("click", function() {
-
-        // 구급대원 GPS 모드 저장
-        currentLocationMode = "ems";
-        rememberLocationMode("ems");
-        if (accountStation === "hwaseong") liveOutreach.mode("field");
-
-        document.getElementById("emsModeButton").setAttribute("aria-pressed", "true");
-        document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "false");
-
-        getLocation();
-
-    });
-    
 const emsClock = document.getElementById("emsClock");
 const emsClockFormat = new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul",
@@ -3777,14 +3659,6 @@ for (const button of themeButtons) {
         try { localStorage.setItem("smart-ems-theme", theme); } catch { /* Storage is optional. */ }
     });
 }
-document.getElementById("settingsGpsMode").addEventListener("click", () => {
-    settingsDialog.close();
-    document.getElementById("emsModeButton").click();
-});
-document.getElementById("settingsHwaseongMode").addEventListener("click", () => {
-    settingsDialog.close();
-    document.getElementById("hwaseongModeButton").click();
-});
 document.getElementById("changeWorkplaceButton").addEventListener("click", () => {
     if (dispatch.active()) {
         window.alert("출동 종료가 관제에 반영된 뒤 사업장을 변경할 수 있습니다.");
@@ -3855,8 +3729,6 @@ loginForm.addEventListener("submit", async function(event) {
                         option.lastElementChild.textContent = "✓";
                     }
                 }
-                document.getElementById("hwaseongModeButton").hidden = true;
-                document.getElementById("settingsHwaseongMode").hidden = true;
             }
             mouHospitalNames = new Set(
                 (account.mouHospitalNames ?? []).map(name => name.replace(/\s+/g, ""))
@@ -3864,7 +3736,6 @@ loginForm.addEventListener("submit", async function(event) {
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
             document.getElementById("workplaceHeading").focus();
-            if (accountStation === "hwaseong") prefetchHwaseongRecommendations();
         } else if (response.status === 401 || response.status === 400) {
             loginStatus.textContent = "아이디와 비밀번호를 확인해 주세요.";
         } else if (response.status === 429) {
@@ -3891,13 +3762,8 @@ document.getElementById("selectHwaseong").addEventListener("click", function() {
     dispatch.start();
     if (accountStation === "integrated") return;
     emsApp.hidden = false;
-    if (accountStation !== "hwaseong") {
-        document.getElementById("emsModeButton").click();
-        return;
-    }
-    prefetchHwaseongRecommendations();
-    const modeButton = savedLocationMode() === "ems" ? "emsModeButton" : "hwaseongModeButton";
-    document.getElementById(modeButton).click();
+    if (accountStation === "hwaseong") liveOutreach.mode("field");
+    getLocation();
 });
 
 
