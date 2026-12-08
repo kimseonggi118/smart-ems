@@ -204,19 +204,27 @@ const dispatch = (() => {
         socket.send(JSON.stringify({type:"reset", id:item.id}));
     };
 
+    function setStage(stage) {
+        incident.stage = stage;
+        byId("dispatchOutreach").setAttribute("aria-pressed", String(stage === "outreach"));
+        byId("dispatchTransport").setAttribute("aria-pressed", String(stage === "transport"));
+    }
+
     byId("dispatchStart").onclick = () => {
         incident = {id:crypto.randomUUID(), stage:"active", support:false};
-        byId("dispatchOutreach").setAttribute("aria-pressed", "false");
+        setStage("active");
         byId("dispatchSupport").setAttribute("aria-pressed", "false");
         byId("dispatchStart").hidden = true;
         byId("dispatchActions").hidden = false;
         publish();
     };
     byId("dispatchEnd").onclick = end;
-    byId("dispatchOutreach").onclick = event => {
-        const outreach = incident.stage !== "outreach";
-        incident.stage = outreach ? "outreach" : "active";
-        event.currentTarget.setAttribute("aria-pressed", String(outreach));
+    byId("dispatchOutreach").onclick = () => {
+        setStage(incident.stage === "outreach" ? "active" : "outreach");
+        publish();
+    };
+    byId("dispatchTransport").onclick = () => {
+        setStage(incident.stage === "transport" ? "active" : "transport");
         publish();
     };
     byId("dispatchSupport").onclick = event => {
@@ -258,10 +266,7 @@ const dispatch = (() => {
             if (!incident) return;
             hospitals.delete(hospital);
             hospitals.set(hospital, {hospital, result, reason});
-            if (incident.stage === "active") {
-                incident.stage = "outreach";
-                byId("dispatchOutreach").setAttribute("aria-pressed", "true");
-            }
+            if (incident.stage === "active") setStage("outreach");
             publish();
         }
     };
