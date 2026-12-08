@@ -9,6 +9,8 @@ const dispatch = (() => {
     const board = byId("dispatchBoard");
     const fieldStatus = byId("dispatchFieldStatus");
     const connection = byId("dispatchConnection");
+    const reset = byId("dispatchReset");
+    const resetStatus = byId("dispatchResetStatus");
     let station, token, endpoint, socket, retry, incident, ending, selected, publishTimer;
     let incidents = [];
     let open = false;
@@ -34,6 +36,7 @@ const dispatch = (() => {
         incidents.sort((a, b) => Number(b.support) - Number(a.support) || b.updated - a.updated);
         const item = incidents.find(entry => entry.id === selected) ?? incidents[0];
         selected = item?.id;
+        reset.disabled = !selected || socket?.readyState !== WebSocket.OPEN;
         byId("dispatchTotals").replaceChildren(...[
             ["전체 사업장", Object.keys(stations).length],
             ["진행 중 출동", incidents.length],
@@ -140,6 +143,16 @@ const dispatch = (() => {
                 incidents = message.incidents;
                 render();
             }
+            if (message.type === "reset-complete" && station === "integrated") {
+                resetStatus.textContent = "선택한 출동을 초기화했습니다.";
+            }
+            if (message.type === "reset" && message.id === incident?.id) {
+                incident = null;
+                hospitals.clear();
+                byId("dispatchStart").hidden = false;
+                byId("dispatchActions").hidden = true;
+                fieldStatus.textContent = "관제에서 출동을 초기화했습니다.";
+            }
             if (message.type === "saved" && message.id === ending) {
                 ending = null;
                 byId("dispatchStart").disabled = false;
@@ -151,6 +164,7 @@ const dispatch = (() => {
             if (ws !== socket) return;
             socket = null;
             incidents = [];
+            resetStatus.textContent = "";
             render();
             const expired = Number(token.split(".")[1]) <= Date.now();
             connection.textContent = fieldStatus.textContent = expired ? "로그인 시간이 만료되었습니다. 다시 로그인해 주세요." : "연결 끊김 · 재연결 중";
@@ -165,6 +179,7 @@ const dispatch = (() => {
         socket = null;
         previous?.close();
         incidents = [];
+        resetStatus.textContent = "";
         render();
     }
 
@@ -179,6 +194,15 @@ const dispatch = (() => {
         fieldStatus.textContent = "종료 전송 대기";
         publish();
     }
+
+    reset.onclick = () => {
+        const item = incidents.find(entry => entry.id === selected);
+        if (!item || socket?.readyState !== WebSocket.OPEN) return;
+        const label = stations[item.station] + " · " + clock.format(item.started);
+        if (!window.confirm(label + " 출동을 초기화할까요?")) return;
+        resetStatus.textContent = "초기화 요청 중";
+        socket.send(JSON.stringify({type:"reset", id:item.id}));
+    };
 
     byId("dispatchStart").onclick = () => {
         incident = {id:crypto.randomUUID(), stage:"active", support:false};

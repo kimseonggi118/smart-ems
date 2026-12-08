@@ -46,6 +46,7 @@ export async function connectDispatch(request, env) {
 export class DispatchRoom {
     clients = new Map();
     incidents = new Map();
+    resetIncidents = new Map();
 
     send(socket, message) {
         try { socket.send(JSON.stringify(message)); } catch { /* Client disconnected. */ }
@@ -62,11 +63,24 @@ export class DispatchRoom {
     }
 
     receive(socket, station, data) {
-        if (station === "integrated" || typeof data !== "string" || data.length > 4096) return;
+        if (typeof data !== "string" || data.length > 4096) return;
         let input;
         try { input = JSON.parse(data); } catch { return; }
         if (!/^[a-f0-9-]{36}$/.test(input?.id ?? "")) return;
         const previous = this.incidents.get(input.id);
+        if (station === "integrated") {
+            if (input.type !== "reset") return;
+            if (previous) {
+                clearTimeout(previous.timer);
+                this.incidents.delete(input.id);
+                this.resetIncidents.set(input.id, previous.incident.station);
+                setTimeout(() => this.resetIncidents.delete(input.id), lifetime);
+                this.send(previous.sender, {type: "reset", id: input.id});
+                this.broadcast();
+            }
+            this.send(socket, {type: "reset-complete", id: input.id});
+            return;
+        }
         if (previous && previous.incident.station !== station) return;
         if (input.type === "end") {
             if (previous) {
@@ -75,6 +89,10 @@ export class DispatchRoom {
                 this.broadcast();
             }
             this.send(socket, {type: "saved", id: input.id});
+            return;
+        }
+        if (this.resetIncidents.has(input.id)) {
+            if (this.resetIncidents.get(input.id) === station) this.send(socket, {type: "reset", id: input.id});
             return;
         }
         if (input.type !== "update" || !stages.has(input.stage) || (!previous && this.incidents.size >= 50)) {
@@ -117,7 +135,7 @@ export class DispatchRoom {
             this.incidents.delete(input.id);
             this.broadcast();
         }, lifetime);
-        this.incidents.set(input.id, {incident, timer});
+        this.incidents.set(input.id, {incident, timer, sender: socket});
         this.send(socket, {type: "saved", id: input.id});
         this.broadcast();
     }

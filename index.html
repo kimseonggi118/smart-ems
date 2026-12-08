@@ -1303,6 +1303,8 @@ if ("serviceWorker" in navigator) {
     <header>
         <h1>구급 이송 통합 관제 시스템</h1>
         <span id="dispatchConnection" role="status"></span>
+        <span id="dispatchResetStatus" role="status"></span>
+        <button type="button" id="dispatchReset" disabled>리셋</button>
         <button type="button" id="dispatchBack">사업장 선택</button>
     </header>
     <div id="dispatchTotals" class="dispatch-totals"></div>
@@ -1319,7 +1321,7 @@ if ("serviceWorker" in navigator) {
     </div>
     <section class="dispatch-card dispatch-alerts"><h2>주요 알림</h2><div id="dispatchAlerts"></div></section>
 </main>
-<script src="./dispatch.js?v=2"></script>
+<script src="./dispatch.js?v=3"></script>
 <script src="./outreach-live.js?v=4"></script>
 <script>
 
