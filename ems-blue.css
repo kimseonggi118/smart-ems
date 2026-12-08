@@ -583,13 +583,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
     margin-top: 8px;
 }
 
-.workplace-login {
-    border: 1px solid currentColor;
-    border-radius: 6px;
-    background: transparent;
-    color: inherit;
-    padding: 4px 7px;
+.workplace-list button.workplace-option {
+    width: 100%;
     font: inherit;
-    font-size: 12px;
+    text-align: start;
     cursor: pointer;
 }

@@ -762,7 +762,7 @@
 }
 
     </style>
-    <link rel="stylesheet" href="./ems-blue.css?v=40">
+    <link rel="stylesheet" href="./ems-blue.css?v=41">
 <link rel="stylesheet" href="./dispatch.css?v=5">
 </head>
 
@@ -831,17 +831,54 @@ if ("serviceWorker" in navigator) {
         </ol>
         <h2 id="workplaceHeading" tabindex="-1">사업장 선택</h2>
         <ul class="workplace-list" aria-label="사업장 목록">
-            <li class="workplace-option">
-                <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
-                <span class="workplace-check" aria-label="선택됨">✓</span>
+            <li data-dispatch-station="hwaseong" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
             </li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="giheung"><strong>기흥소방대</strong><button type="button" class="workplace-login" data-login-id="기흥구급" aria-label="기흥소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="integrated" hidden><strong>통합관제센터</strong><span>전용 계정</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek1"><strong>평택1소방대</strong><button type="button" class="workplace-login" data-login-id="평택1구급" aria-label="평택1소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek2"><strong>평택2소방대</strong><button type="button" class="workplace-login" data-login-id="평택2구급" aria-label="평택2소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek3"><strong>평택3소방대</strong><button type="button" class="workplace-login" data-login-id="평택3구급" aria-label="평택3소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="cheonan"><strong>천안소방대</strong><button type="button" class="workplace-login" data-login-id="천안구급" aria-label="천안소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="onyang"><strong>온양소방대</strong><button type="button" class="workplace-login" data-login-id="온양구급" aria-label="온양소방대 계정으로 로그인">계정으로 로그인</button><span hidden>✓</span></li>
+            <li data-dispatch-station="giheung" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <strong>기흥소방대</strong>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
+            </li>
+            <li data-dispatch-station="integrated" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <strong>통합관제센터</strong>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
+            </li>
+            <li data-dispatch-station="pyeongtaek1" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <strong>평택1소방대</strong>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
+            </li>
+            <li data-dispatch-station="pyeongtaek2" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <strong>평택2소방대</strong>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
+            </li>
+            <li data-dispatch-station="pyeongtaek3" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <strong>평택3소방대</strong>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
+            </li>
+            <li data-dispatch-station="cheonan" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <strong>천안소방대</strong>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
+            </li>
+            <li data-dispatch-station="onyang" hidden>
+                <button type="button" class="workplace-option workplace-pending" aria-pressed="false">
+                    <strong>온양소방대</strong>
+                    <span class="workplace-check" aria-hidden="true" hidden>✓</span>
+                </button>
+            </li>
         </ul>
         <button type="button" class="refresh" id="selectHwaseong">선택 완료</button>
     </section>
@@ -3723,15 +3760,25 @@ const workplaceScreen = document.getElementById("workplaceScreen");
 const emsApp = document.getElementById("emsApp");
 const loginUrl = document.querySelector('meta[name="ems-login-url"]').content;
 const loginForm = document.getElementById("loginForm");
-let accountStation = "hwaseong";
-for (const button of workplaceScreen.querySelectorAll("[data-login-id]")) {
-    button.addEventListener("click", () => {
-        workplaceScreen.hidden = true;
-        loginScreen.hidden = false;
-        loginStatus.textContent = "선택한 사업장 계정으로 로그인해 주세요.";
-        document.getElementById("loginUsername").value = button.dataset.loginId;
-        document.getElementById("loginPassword").focus();
-    });
+let accountStation;
+let selectedWorkplace;
+let authorizedWorkplaces = new Map();
+const workplaceRows = workplaceScreen.querySelectorAll("[data-dispatch-station]");
+
+function selectWorkplace(station) {
+    if (!authorizedWorkplaces.has(station)) return;
+    selectedWorkplace = station;
+    for (const row of workplaceRows) {
+        const button = row.querySelector("button");
+        const selected = row.dataset.dispatchStation === station;
+        button.classList.toggle("workplace-pending", !selected);
+        button.setAttribute("aria-pressed", String(selected));
+        row.querySelector(".workplace-check").hidden = !selected;
+    }
+}
+
+for (const row of workplaceRows) {
+    row.querySelector("button").addEventListener("click", () => selectWorkplace(row.dataset.dispatchStation));
 }
 document.getElementById("dispatchBack").addEventListener("click", () => {
     dispatch.stop();
@@ -3764,25 +3811,10 @@ loginForm.addEventListener("submit", async function(event) {
 
         const account = response.ok ? await response.json() : null;
         if (account?.authenticated === true) {
-            accountStation = account.station ?? "hwaseong";
-            dispatch.enable(account, loginUrl);
-            liveOutreach.enable(account.outreachToken, loginUrl);
-            if (accountStation !== "hwaseong") {
-                document.querySelector(".workplace-check").closest("li").hidden = true;
-                for (const option of workplaceScreen.querySelectorAll("[data-dispatch-station]")) {
-                    option.hidden = option.dataset.dispatchStation !== accountStation;
-                    if (!option.hidden) {
-                        option.classList.remove("workplace-pending");
-                        const switchButton = option.querySelector("[data-login-id]");
-                        if (switchButton) switchButton.hidden = true;
-                        option.lastElementChild.hidden = false;
-                        option.lastElementChild.textContent = "✓";
-                    }
-                }
-            }
-            mouHospitalNames = new Set(
-                (account.mouHospitalNames ?? []).map(normalizeMouHospitalName)
-            );
+            const workplaces = account.workplaces ?? [{...account, station:account.station ?? "hwaseong"}];
+            authorizedWorkplaces = new Map(workplaces.map(workplace => [workplace.station, workplace]));
+            for (const row of workplaceRows) row.hidden = !authorizedWorkplaces.has(row.dataset.dispatchStation);
+            selectWorkplace(account.station ?? "hwaseong");
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
             document.getElementById("workplaceHeading").focus();
@@ -3804,10 +3836,14 @@ loginForm.addEventListener("submit", async function(event) {
 loginButton.disabled = !loginUrl;
 
 document.getElementById("selectHwaseong").addEventListener("click", function() {
-    if (workplaceScreen.hidden) {
-        return;
-    }
+    const workplace = authorizedWorkplaces.get(selectedWorkplace);
+    if (workplaceScreen.hidden || !workplace) return;
 
+    if (accountStation && accountStation !== workplace.station) document.getElementById("emsResetButton").click();
+    accountStation = workplace.station;
+    dispatch.enable(workplace, loginUrl);
+    liveOutreach.enable(workplace.outreachToken, loginUrl);
+    mouHospitalNames = new Set((workplace.mouHospitalNames ?? []).map(normalizeMouHospitalName));
     document.getElementById("entryPanel").hidden = true;
     dispatch.start();
     if (accountStation === "integrated") return;

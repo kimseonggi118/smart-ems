@@ -1,4 +1,4 @@
-import { connectDispatch, dispatchAccount, issueDispatchToken, resetDispatch } from "./dispatch.mjs";
+import { connectDispatch, dispatchAccount, issueDispatchToken, resetDispatch, stations } from "./dispatch.mjs";
 import { connectOutreach, issueOutreachToken } from "./outreach-live.mjs";
 export { OutreachRoom } from "./outreach-live.mjs";
 import { handleHospitalSearch } from "./hospital-search.mjs";
@@ -92,14 +92,18 @@ export default {
         if (!legacy && !authorized) return json({}, 401);
 
         const station = legacy ? "hwaseong" : configured.station;
-        const dispatchToken = env.DISPATCH_SIGNING_KEY && env.DISPATCH_ACCOUNTS && env.OUTREACH_ROOMS
-            ? await issueDispatchToken(env, station) : null;
+        const canDispatch = env.DISPATCH_SIGNING_KEY && env.DISPATCH_ACCOUNTS && env.OUTREACH_ROOMS;
+        const outreachToken = station === "hwaseong" && env.OUTREACH_ROOMS ? await issueOutreachToken(env) : null;
+        const workplaces = await Promise.all((legacy ? [...stations] : [station]).map(async workplace => ({
+            station: workplace,
+            dispatchToken: canDispatch ? await issueDispatchToken(env, workplace) : null,
+            outreachToken: workplace === "hwaseong" ? outreachToken : null,
+            mouHospitalNames: mouHospitalsByStation[workplace] ?? []
+        })));
         return json({
             authenticated: true,
-            station,
-            dispatchToken,
-            outreachToken: station === "hwaseong" && env.OUTREACH_ROOMS ? await issueOutreachToken(env) : null,
-            mouHospitalNames: mouHospitalsByStation[station] ?? []
+            ...workplaces[0],
+            workplaces
         }, 200);
     }
 };
