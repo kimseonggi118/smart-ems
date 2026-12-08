@@ -1,3 +1,5 @@
+import { DispatchRoom } from "./dispatch.mjs";
+
 const encoder = new TextEncoder();
 const roomPattern = /^[a-f0-9]{32}$/;
 const statuses = new Set(["confirmed", "rejected", "pending", "unreachable"]);
@@ -53,6 +55,10 @@ export class OutreachRoom {
     }
 
     fetch(request) {
+        if (new URL(request.url).pathname === "/dispatch") {
+            this.dispatch ??= new DispatchRoom();
+            return this.dispatch.fetch(request);
+        }
         const role = request.headers.get("X-Role");
         const expiry = Number(request.headers.get("X-Expiry"));
         if (!["center","field"].includes(role) || !(expiry > Date.now())) return new Response(null,{status:400});

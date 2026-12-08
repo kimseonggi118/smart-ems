@@ -1,0 +1,48 @@
+.dispatch-board {
+    width: min(96vw, 1420px);
+    margin: 18px auto;
+    color: #102844;
+    background: #eaf1fb;
+    border: 1px solid #cadbef;
+    border-radius: 16px;
+    padding: 16px;
+}
+.dispatch-board h1 { margin: 0; font-size: clamp(1.25rem, 3vw, 2rem); }
+.dispatch-board h2 { margin: 0 0 12px; font-size: 1rem; }
+.dispatch-board h3 { margin: 16px 0 6px; font-size: .95rem; }
+.dispatch-board p { margin: 6px 0; }
+.dispatch-board header, .dispatch-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.dispatch-board header button { margin-left: auto; }
+.dispatch-totals, .dispatch-stations { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin: 12px 0; }
+.dispatch-tile, .dispatch-card { background: #fff; border: 1px solid #ceddf0; border-radius: 12px; padding: 12px; }
+.dispatch-tile strong { display: block; color: #145296; font-size: 1.55rem; }
+.dispatch-columns { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(260px, 1.6fr) minmax(220px, 1.2fr); gap: 10px; }
+.dispatch-list { display: grid; gap: 8px; }
+.dispatch-board button, #dispatchPanel button, .workplace-confirm {
+    padding: .6em .8em;
+    border: 1px solid #a4bddf;
+    background: #edf5ff;
+    border-radius: 8px;
+    color: #133b67;
+    cursor: pointer;
+}
+.dispatch-board button[aria-pressed="true"], #dispatchPanel button[aria-pressed="true"] {
+    background: #155497;
+    color: white;
+}
+.dispatch-map {
+    min-height: 250px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    border: 1px solid #ccdef0;
+    border-radius: 8px;
+    background: repeating-linear-gradient(0deg, transparent 0 27px, #d6e5f2 27px 28px),
+                repeating-linear-gradient(90deg, #edf5fc 0 27px, #d6e5f2 27px 28px);
+}
+.dispatch-map button { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: .8rem; }
+.dispatch-card small { display: block; margin-top: 6px; }
+#dispatchPanel [hidden] { display: none; }
+@media (max-width: 850px) { .dispatch-columns { grid-template-columns: 1fr; } }
+
+.dispatch-alerts { margin-top: 10px; }

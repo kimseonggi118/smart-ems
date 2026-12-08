@@ -1,3 +1,4 @@
+import { connectDispatch, dispatchAccount, issueDispatchToken } from "./dispatch.mjs";
 import { connectOutreach, issueOutreachToken } from "./outreach-live.mjs";
 export { OutreachRoom } from "./outreach-live.mjs";
 import { handleHospitalSearch } from "./hospital-search.mjs";
@@ -8,10 +9,10 @@ const mouHospitalsByAccount = new Map([
 
 const encoder = new TextEncoder();
 
-async function matchesCredentials(env, username, password) {
+async function matchesCredentials(expectedUsername, expectedPassword, username, password) {
     const digest = value => crypto.subtle.digest("SHA-256", encoder.encode(value));
     const [expected, received] = await Promise.all([
-        digest(JSON.stringify([env.LOGIN_USERNAME, env.LOGIN_PASSWORD])),
+        digest(JSON.stringify([expectedUsername, expectedPassword])),
         digest(JSON.stringify([username, password]))
     ]);
     const expectedBytes = new Uint8Array(expected);
@@ -36,6 +37,7 @@ export default {
         };
         const json = (body, status) => Response.json(body, { status, headers });
         const url = new URL(request.url);
+        if (url.pathname === "/dispatch-live") return connectDispatch(request, env);
         if (url.pathname === "/outreach-live") return connectOutreach(request, env);
         if (url.pathname === "/hospital-search" || url.pathname === "/hospital-route") {
             return handleHospitalSearch(request, env, headers, url);
@@ -73,12 +75,19 @@ export default {
         }
 
         const username = input.username.trim().toLowerCase();
-        if (!(await matchesCredentials(env, username, input.password))) {
-            return json({}, 401);
-        }
+        const configured = dispatchAccount(env, username);
+        const legacy = await matchesCredentials(env.LOGIN_USERNAME, env.LOGIN_PASSWORD, username, input.password);
+        const authorized = configured && await matchesCredentials(username, configured.password, username, input.password);
+        if (!legacy && !authorized) return json({}, 401);
+
+        const station = legacy ? "hwaseong" : configured.station;
+        const dispatchToken = env.DISPATCH_SIGNING_KEY && env.DISPATCH_ACCOUNTS && env.OUTREACH_ROOMS
+            ? await issueDispatchToken(env, station) : null;
         return json({
             authenticated: true,
-            outreachToken: env.OUTREACH_ROOMS ? await issueOutreachToken(env) : null,
+            station,
+            dispatchToken,
+            outreachToken: station === "hwaseong" && env.OUTREACH_ROOMS ? await issueOutreachToken(env) : null,
             mouHospitalNames: mouHospitalsByAccount.get(username) ?? []
         }, 200);
     }

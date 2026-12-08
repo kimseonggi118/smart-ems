@@ -763,6 +763,7 @@
 
     </style>
     <link rel="stylesheet" href="./ems-blue.css?v=39">
+<link rel="stylesheet" href="./dispatch.css">
 </head>
 
 <script>
@@ -834,13 +835,13 @@ if ("serviceWorker" in navigator) {
                 <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
                 <span class="workplace-check" aria-label="선택됨">✓</span>
             </li>
-            <li class="workplace-option workplace-pending"><strong>기흥소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending"><strong>통합소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending"><strong>평택1소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending"><strong>평택2소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending"><strong>평택3소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending"><strong>천안소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending"><strong>온양소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="giheung"><strong>기흥소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="integrated"><strong>통합소방대</strong><span>전용 계정</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek1"><strong>평택1소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek2"><strong>평택2소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek3"><strong>평택3소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="cheonan"><strong>천안소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="onyang"><strong>온양소방대</strong><span>준비 중</span></li>
         </ul>
         <button type="button" class="refresh" id="selectHwaseong">선택 완료</button>
     </section>
@@ -874,6 +875,23 @@ if ("serviceWorker" in navigator) {
         <button type="button" id="hwaseongModeButton" aria-pressed="false"><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-station"></use></svg> 화성소방대</button>
     </div>
 </div>
+
+<section class="card" id="dispatchPanel" hidden>
+    <strong>통합 관제 출동 공유</strong>
+    <small id="dispatchFieldStatus" role="status"></small>
+    <button type="button" id="dispatchStart">출동 시작</button>
+    <div id="dispatchActions" class="dispatch-actions" hidden>
+        <label>진행 상태
+            <select id="dispatchStage">
+                <option value="active">현장 활동</option>
+                <option value="outreach">병원 섭외 중</option>
+                <option value="transport">이송 중</option>
+            </select>
+        </label>
+        <button type="button" id="dispatchSupport" aria-pressed="false">지원 요청</button>
+        <button type="button" id="dispatchEnd">출동 종료</button>
+    </div>
+</section>
 
 <details id="outreachLive" class="card outreach-live" hidden>
     <summary><strong>실시간 병원 섭외 현황</strong><span id="outreachLiveStatus" role="status">연결 대기</span><small id="outreachLiveSummary" aria-live="polite"></small></summary>
@@ -1294,6 +1312,27 @@ if ("serviceWorker" in navigator) {
 </div>
 
 <script src="./radiation-institutions.js"></script>
+<main id="dispatchBoard" class="dispatch-board" hidden>
+    <header>
+        <h1>구급 이송 통합 관제 시스템</h1>
+        <span id="dispatchConnection" role="status"></span>
+        <button type="button" id="dispatchBack">사업장 선택</button>
+    </header>
+    <div id="dispatchTotals" class="dispatch-totals"></div>
+    <div class="dispatch-columns">
+        <section class="dispatch-card"><h2>실시간 출동 현황</h2><div id="dispatchList" class="dispatch-list"></div></section>
+        <section class="dispatch-card">
+            <h2>출동 위치</h2>
+            <div id="dispatchMap" class="dispatch-map"></div>
+            <small>공유된 GPS 위치의 상대 배치 · 위쪽이 북쪽</small>
+            <h3>사업장별 현황</h3>
+            <div id="dispatchStations" class="dispatch-stations"></div>
+        </section>
+        <section class="dispatch-card"><h2>선택된 출동 상세</h2><div id="dispatchDetail"></div></section>
+    </div>
+    <section class="dispatch-card dispatch-alerts"><h2>주요 알림</h2><div id="dispatchAlerts"></div></section>
+</main>
+<script src="./dispatch.js"></script>
 <script src="./outreach-live.js?v=4"></script>
 <script>
 
@@ -1404,6 +1443,7 @@ function getLocation() {
 
             userLongitude =
                 position.coords.longitude;
+            dispatch.location(position.coords.latitude, position.coords.longitude);
 
             status.innerText =
                 "현재 GPS 위치";
@@ -2281,6 +2321,7 @@ async function selectSymptom(
     button
 ) {
     selectedSymptom = symptom;
+    dispatch.update();
     document
     .querySelectorAll(".symptom")
     .forEach(function(btn) {
@@ -2663,6 +2704,7 @@ outreachForm.addEventListener("submit", event => {
     const result = Object.fromEntries(new FormData(outreachForm));
     liveOutreach.send(document.getElementById("outreachHospitalName").textContent, result.result,
         result.result === "rejected" ? result.reason : "");
+    dispatch.result(document.getElementById("outreachHospitalName").textContent, result.result, result.reason);
     outreachResults.set(hospitalId, result);
     for (const badge of document.querySelectorAll("[data-outreach-hospital]")) {
         if (badge.dataset.outreachHospital === hospitalId) updateOutreachBadge(badge);
@@ -3613,6 +3655,7 @@ hospitalSearchPrevious.addEventListener("click", () => searchHospitals(hospitalS
 hospitalSearchNext.addEventListener("click", () => searchHospitals(hospitalSearchName, hospitalSearchPage + 1));
 
 document.getElementById("emsResetButton").addEventListener("click", () => {
+    dispatch.end();
     selectedSymptom = null;
     for (const button of document.querySelectorAll(".symptom.active")) button.classList.remove("active");
 
@@ -3661,6 +3704,7 @@ document.getElementById("hwaseongModeButton")
         currentLocationMode = "hwaseong";
         rememberLocationMode("hwaseong");
         liveOutreach.mode("center");
+        dispatch.location(null, null);
 
         userLatitude = hwaseongPosition.lat;
         userLongitude = hwaseongPosition.lon;
@@ -3688,7 +3732,7 @@ document.getElementById("emsModeButton")
         // 구급대원 GPS 모드 저장
         currentLocationMode = "ems";
         rememberLocationMode("ems");
-        liveOutreach.mode("field");
+        if (accountStation === "hwaseong") liveOutreach.mode("field");
 
         document.getElementById("emsModeButton").setAttribute("aria-pressed", "true");
         document.getElementById("hwaseongModeButton").setAttribute("aria-pressed", "false");
@@ -3742,6 +3786,11 @@ document.getElementById("settingsHwaseongMode").addEventListener("click", () => 
     document.getElementById("hwaseongModeButton").click();
 });
 document.getElementById("changeWorkplaceButton").addEventListener("click", () => {
+    if (dispatch.active()) {
+        window.alert("출동 종료가 관제에 반영된 뒤 사업장을 변경할 수 있습니다.");
+        return;
+    }
+    dispatch.stop();
     liveOutreach.disconnect();
     settingsDialog.close();
     emsApp.hidden = true;
@@ -3762,6 +3811,13 @@ const workplaceScreen = document.getElementById("workplaceScreen");
 const emsApp = document.getElementById("emsApp");
 const loginUrl = document.querySelector('meta[name="ems-login-url"]').content;
 const loginForm = document.getElementById("loginForm");
+let accountStation = "hwaseong";
+document.getElementById("dispatchBack").addEventListener("click", () => {
+    dispatch.stop();
+    document.getElementById("dispatchBoard").hidden = true;
+    document.getElementById("entryPanel").hidden = false;
+    document.getElementById("workplaceHeading").focus();
+});
 
 loginForm.addEventListener("submit", async function(event) {
     event.preventDefault();
@@ -3787,14 +3843,28 @@ loginForm.addEventListener("submit", async function(event) {
 
         const account = response.ok ? await response.json() : null;
         if (account?.authenticated === true) {
+            accountStation = account.station ?? "hwaseong";
+            dispatch.enable(account, loginUrl);
             liveOutreach.enable(account.outreachToken, loginUrl);
+            if (accountStation !== "hwaseong") {
+                document.querySelector(".workplace-check").closest("li").hidden = true;
+                for (const option of workplaceScreen.querySelectorAll("[data-dispatch-station]")) {
+                    option.hidden = option.dataset.dispatchStation !== accountStation;
+                    if (!option.hidden) {
+                        option.classList.remove("workplace-pending");
+                        option.lastElementChild.textContent = "✓";
+                    }
+                }
+                document.getElementById("hwaseongModeButton").hidden = true;
+                document.getElementById("settingsHwaseongMode").hidden = true;
+            }
             mouHospitalNames = new Set(
                 (account.mouHospitalNames ?? []).map(name => name.replace(/\s+/g, ""))
             );
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;
             document.getElementById("workplaceHeading").focus();
-            prefetchHwaseongRecommendations();
+            if (accountStation === "hwaseong") prefetchHwaseongRecommendations();
         } else if (response.status === 401 || response.status === 400) {
             loginStatus.textContent = "아이디와 비밀번호를 확인해 주세요.";
         } else if (response.status === 429) {
@@ -3818,7 +3888,13 @@ document.getElementById("selectHwaseong").addEventListener("click", function() {
     }
 
     document.getElementById("entryPanel").hidden = true;
+    dispatch.start();
+    if (accountStation === "integrated") return;
     emsApp.hidden = false;
+    if (accountStation !== "hwaseong") {
+        document.getElementById("emsModeButton").click();
+        return;
+    }
     prefetchHwaseongRecommendations();
     const modeButton = savedLocationMode() === "ems" ? "emsModeButton" : "hwaseongModeButton";
     document.getElementById(modeButton).click();
