@@ -30,17 +30,40 @@ export async function connectDispatch(request, env) {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, {status: 426});
     if (!env.DISPATCH_SIGNING_KEY || !env.OUTREACH_ROOMS) return new Response(null, {status: 503});
     const [protocol, token, extra] = (request.headers.get("Sec-WebSocket-Protocol") || "").split(/,\s*/);
-    const match = /^(\w+)\.(\d{13})\.([a-f0-9]{64})$/.exec(token);
-    if (protocol !== "ems-dispatch-v1" || extra || !match ||
-        (match[1] !== "integrated" && !stations.has(match[1])) || Number(match[2]) <= Date.now() ||
-        !await crypto.subtle.verify("HMAC", await key(env),
-            Uint8Array.from(match[3].match(/../g), part => parseInt(part, 16)), encoder.encode(match[1] + "." + match[2]))) {
-        return new Response(null, {status: 401});
-    }
+    if (protocol !== "ems-dispatch-v1" || extra) return new Response(null, {status: 401});
+    const match = await verifyDispatchToken(env, token);
+    if (!match) return new Response(null, {status: 401});
     return env.OUTREACH_ROOMS.getByName("integrated-dispatch-v1").fetch("https://outreach.internal/dispatch", {
         headers: {Upgrade: "websocket", "Sec-WebSocket-Protocol": protocol,
             "X-Station": match[1], "X-Expiry": match[2]}
     });
+}
+
+async function verifyDispatchToken(env, token) {
+    const match = /^(\w+)\.(\d{13})\.([a-f0-9]{64})$/.exec(token);
+    if (!match || (match[1] !== "integrated" && !stations.has(match[1])) || Number(match[2]) <= Date.now()) return null;
+    const signature = Uint8Array.from(match[3].match(/../g), part => parseInt(part, 16));
+    return await crypto.subtle.verify("HMAC", await key(env), signature, encoder.encode(match[1] + "." + match[2]))
+        ? match : null;
+}
+
+const validId = id => typeof id === "string" && /^[a-f0-9-]{36}$/.test(id);
+
+export async function resetDispatch(request, env, headers) {
+    if (request.method === "OPTIONS") return new Response(null, {status:204, headers:{
+        ...headers, "Access-Control-Allow-Methods":"POST", "Access-Control-Allow-Headers":"Authorization, Content-Type"
+    }});
+    if (request.method !== "POST") return new Response(null, {status:405, headers});
+    if (!env.DISPATCH_SIGNING_KEY || !env.OUTREACH_ROOMS) return new Response(null, {status:503, headers});
+    const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
+    const claims = await verifyDispatchToken(env, token);
+    if (claims?.[1] !== "integrated") return new Response(null, {status:403, headers});
+    const input = await request.json().catch(() => null);
+    if (!validId(input?.id)) return new Response(null, {status:400, headers});
+    const response = await env.OUTREACH_ROOMS.getByName("integrated-dispatch-v1").fetch("https://outreach.internal/dispatch", {
+        method:"POST", headers:{"X-Station":claims[1], "X-Expiry":claims[2]}, body:input.id
+    });
+    return new Response(response.body, {status:response.status, headers});
 }
 
 export class DispatchRoom {
@@ -62,6 +85,17 @@ export class DispatchRoom {
         }
     }
 
+    reset(id) {
+        const previous = this.incidents.get(id);
+        if (!previous) return;
+        clearTimeout(previous.timer);
+        this.incidents.delete(id);
+        this.resetIncidents.set(id, previous.incident.station);
+        setTimeout(() => this.resetIncidents.delete(id), lifetime);
+        this.send(previous.sender, {type: "reset", id});
+        this.broadcast();
+    }
+
     receive(socket, station, data) {
         if (typeof data !== "string" || data.length > 4096) return;
         let input;
@@ -70,14 +104,7 @@ export class DispatchRoom {
         const previous = this.incidents.get(input.id);
         if (station === "integrated") {
             if (input.type !== "reset") return;
-            if (previous) {
-                clearTimeout(previous.timer);
-                this.incidents.delete(input.id);
-                this.resetIncidents.set(input.id, previous.incident.station);
-                setTimeout(() => this.resetIncidents.delete(input.id), lifetime);
-                this.send(previous.sender, {type: "reset", id: input.id});
-                this.broadcast();
-            }
+            this.reset(input.id);
             this.send(socket, {type: "reset-complete", id: input.id});
             return;
         }
@@ -140,10 +167,17 @@ export class DispatchRoom {
         this.broadcast();
     }
 
-    fetch(request) {
+    async fetch(request) {
         const station = request.headers.get("X-Station");
         const expiry = Number(request.headers.get("X-Expiry"));
         if ((station !== "integrated" && !stations.has(station)) || !(expiry > Date.now())) return new Response(null, {status: 403});
+        if (request.method === "POST") {
+            if (station !== "integrated") return new Response(null, {status:403});
+            const id = await request.text();
+            if (!validId(id)) return new Response(null, {status:400});
+            this.reset(id);
+            return new Response(null, {status:204});
+        }
         if (this.clients.size >= 100) return new Response(null, {status: 503});
         const pair = new WebSocketPair();
         const client = pair[0];

@@ -1,4 +1,4 @@
-import { connectDispatch, dispatchAccount, issueDispatchToken } from "./dispatch.mjs";
+import { connectDispatch, dispatchAccount, issueDispatchToken, resetDispatch } from "./dispatch.mjs";
 import { connectOutreach, issueOutreachToken } from "./outreach-live.mjs";
 export { OutreachRoom } from "./outreach-live.mjs";
 import { handleHospitalSearch } from "./hospital-search.mjs";
@@ -37,6 +37,7 @@ export default {
         };
         const json = (body, status) => Response.json(body, { status, headers });
         const url = new URL(request.url);
+        if (url.pathname === "/dispatch-reset") return resetDispatch(request, env, headers);
         if (url.pathname === "/dispatch-live") return connectDispatch(request, env);
         if (url.pathname === "/outreach-live") return connectOutreach(request, env);
         if (url.pathname === "/hospital-search" || url.pathname === "/hospital-route") {

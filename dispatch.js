@@ -11,8 +11,9 @@ const dispatch = (() => {
     const connection = byId("dispatchConnection");
     const reset = byId("dispatchReset");
     const resetStatus = byId("dispatchResetStatus");
-    let station, token, endpoint, socket, retry, incident, ending, selected, publishTimer;
+    let station, token, endpoint, resetEndpoint, socket, retry, incident, ending, selected, publishTimer;
     let incidents = [];
+    let resetPending = false;
     let open = false;
     let location = null;
     const hospitals = new Map();
@@ -36,7 +37,7 @@ const dispatch = (() => {
         incidents.sort((a, b) => Number(b.support) - Number(a.support) || b.updated - a.updated);
         const item = incidents.find(entry => entry.id === selected) ?? incidents[0];
         selected = item?.id;
-        reset.disabled = !selected || socket?.readyState !== WebSocket.OPEN;
+        reset.disabled = !selected || resetPending || socket?.readyState !== WebSocket.OPEN;
         byId("dispatchTotals").replaceChildren(...[
             ["전체 사업장", Object.keys(stations).length],
             ["진행 중 출동", incidents.length],
@@ -195,13 +196,28 @@ const dispatch = (() => {
         publish();
     }
 
-    reset.onclick = () => {
+    reset.onclick = async () => {
         const item = incidents.find(entry => entry.id === selected);
-        if (!item || socket?.readyState !== WebSocket.OPEN) return;
+        if (!item || resetPending || socket?.readyState !== WebSocket.OPEN) return;
         const label = stations[item.station] + " · " + clock.format(item.started);
         if (!window.confirm(label + " 출동을 초기화할까요?")) return;
         resetStatus.textContent = "초기화 요청 중";
-        socket.send(JSON.stringify({type:"reset", id:item.id}));
+        resetPending = true;
+        render();
+        try {
+            const response = await fetch(resetEndpoint, {
+                method:"POST", headers:{Authorization:"Bearer " + token, "Content-Type":"application/json"},
+                body:JSON.stringify({id:item.id}), signal:AbortSignal.timeout(8000)
+            });
+            if (response.status !== 204) throw new Error("Reset failed");
+            incidents = incidents.filter(entry => entry.id !== item.id);
+            resetStatus.textContent = "선택한 출동을 초기화했습니다.";
+        } catch {
+            resetStatus.textContent = "초기화 응답을 확인할 수 없습니다. 다시 시도해 주세요.";
+        } finally {
+            resetPending = false;
+            render();
+        }
     };
 
     function setStage(stage) {
@@ -242,6 +258,7 @@ const dispatch = (() => {
         enable(account, loginUrl) {
             station = account.station ?? "hwaseong";
             token = account.dispatchToken;
+            resetEndpoint = new URL("/dispatch-reset", loginUrl).href;
             const url = new URL("/dispatch-live", loginUrl);
             url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
             endpoint = url.href;
