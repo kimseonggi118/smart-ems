@@ -12,7 +12,10 @@
 .dispatch-board h3 { margin: 16px 0 6px; font-size: .95rem; }
 .dispatch-board p { margin: 6px 0; }
 .dispatch-board header, .dispatch-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.dispatch-board header button { margin-left: auto; }
+.dispatch-header-actions { display: flex; align-items: stretch; gap: 8px; margin-inline-start: auto; }
+.dispatch-header-actions button { white-space: nowrap; }
+#dispatchReset { display: grid; place-items: center; }
+#dispatchReset .ems-nav-icon { width: 18px; height: 18px; }
 .dispatch-totals, .dispatch-stations { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; margin: 12px 0; }
 .dispatch-tile, .dispatch-card { background: #fff; border: 1px solid #ceddf0; border-radius: 12px; padding: 12px; }
 .dispatch-tile strong { display: block; color: #145296; font-size: 1.55rem; }

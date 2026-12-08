@@ -763,7 +763,7 @@
 
     </style>
     <link rel="stylesheet" href="./ems-blue.css?v=39">
-<link rel="stylesheet" href="./dispatch.css">
+<link rel="stylesheet" href="./dispatch.css?v=2">
 </head>
 
 <script>
@@ -1305,8 +1305,12 @@ if ("serviceWorker" in navigator) {
         <h1>구급 이송 통합 관제 시스템</h1>
         <span id="dispatchConnection" role="status"></span>
         <span id="dispatchResetStatus" role="status"></span>
-        <button type="button" id="dispatchReset" disabled>리셋</button>
-        <button type="button" id="dispatchBack">사업장 선택</button>
+        <div class="dispatch-header-actions">
+            <button type="button" id="dispatchReset" aria-label="선택한 출동 리셋" title="선택한 출동 리셋" disabled>
+                <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-reset"></use></svg>
+            </button>
+            <button type="button" id="dispatchBack">사업장 선택</button>
+        </div>
     </header>
     <div id="dispatchTotals" class="dispatch-totals"></div>
     <div class="dispatch-columns">

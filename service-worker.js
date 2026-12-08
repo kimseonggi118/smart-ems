@@ -1,4 +1,4 @@
-const CACHE_NAME = "smart-ems-v64";
+const CACHE_NAME = "smart-ems-v65";
 
 const APP_FILES = [
     "./",
@@ -9,7 +9,7 @@ const APP_FILES = [
     "./radiation-institutions.js",
     "./outreach-live.js?v=4",
     "./dispatch.js?v=5",
-    "./dispatch.css",
+    "./dispatch.css?v=2",
     "./ems-blue.css?v=39"
 ];
 
