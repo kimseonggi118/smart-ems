@@ -835,13 +835,13 @@ if ("serviceWorker" in navigator) {
                 <div><strong>화성소방대</strong><small>삼성전자 화성 사업장</small></div>
                 <span class="workplace-check" aria-label="선택됨">✓</span>
             </li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="giheung"><strong>기흥소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="giheung"><strong>기흥소방대</strong><span>사업장 계정</span></li>
             <li class="workplace-option workplace-pending" data-dispatch-station="integrated" hidden><strong>통합관제센터</strong><span>전용 계정</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek1"><strong>평택1소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek2"><strong>평택2소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek3"><strong>평택3소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="cheonan"><strong>천안소방대</strong><span>준비 중</span></li>
-            <li class="workplace-option workplace-pending" data-dispatch-station="onyang"><strong>온양소방대</strong><span>준비 중</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek1"><strong>평택1소방대</strong><span>사업장 계정</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek2"><strong>평택2소방대</strong><span>사업장 계정</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="pyeongtaek3"><strong>평택3소방대</strong><span>사업장 계정</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="cheonan"><strong>천안소방대</strong><span>사업장 계정</span></li>
+            <li class="workplace-option workplace-pending" data-dispatch-station="onyang"><strong>온양소방대</strong><span>사업장 계정</span></li>
         </ul>
         <button type="button" class="refresh" id="selectHwaseong">선택 완료</button>
     </section>
@@ -2584,6 +2584,7 @@ function renderRadiationHospitals() {
         const card = template.content.cloneNode(true);
         const title = card.querySelector("[data-radiation-name]");
         title.textContent = institution.name;
+        appendMouBadge(title, institution.name);
         bindHospitalOutreach(card, title, JSON.stringify([institution.name, institution.address]), institution.name);
         card.querySelector("[data-radiation-tier]").textContent = institution.tier + "차 지정기관";
         card.querySelector("[data-radiation-address]").textContent = institution.address;
@@ -2608,6 +2609,13 @@ function renderRadiationHospitals() {
 }
 
 let mouHospitalNames = new Set();
+
+function normalizeMouHospitalName(name) {
+    const compact = name.replace(/\s+/g, "");
+    if (/^(?:\((?:의료법인|의)\))?영서의료재단충무병원$/.test(compact)) return "천안충무병원";
+    return compact
+        .replace(/^(?:\((?:학교법인|의료법인|재단법인|의)\))?(?:동은학원|영서의료재단|단국대학)(?=순천향|아산충무|천안충무|충무병원|단국대학교)/, "");
+}
 
 const outreachResults = new Map();
 const outreachLabels = {confirmed: "수용 확정", rejected: "수용 거절", pending: "회신 대기", unreachable: "연락 불가", uncontacted: "미섭외"};
@@ -3153,7 +3161,7 @@ card.innerHTML = `
         <div class="recommend-main">
 
             <div class="recommend-name">
-                ${hospitalName}${mouHospitalNames.has(hospitalName.replace(/\s+/g, ""))
+                ${hospitalName}${mouHospitalNames.has(normalizeMouHospitalName(hospitalName))
                     ? '<span class="mou-badge">MOU 체결</span>'
                     : ""}
             </div>
@@ -3483,6 +3491,15 @@ function setHospitalSearchStatus(message) {
     hospitalSearchStatus.hidden = !message;
 }
 
+function appendMouBadge(title, name) {
+    if (mouHospitalNames.has(normalizeMouHospitalName(name))) {
+        const badge = document.createElement("span");
+        badge.className = "mou-badge";
+        badge.textContent = "MOU 체결";
+        title.append(badge);
+    }
+}
+
 async function renderHospitalSearchResult(item, position, signal) {
     const value = key => item.querySelector(key)?.textContent.trim() ?? "";
     const name = value("dutyName");
@@ -3490,12 +3507,7 @@ async function renderHospitalSearchResult(item, position, signal) {
     const card = document.getElementById("hospitalSearchCard").content.cloneNode(true);
     const title = card.querySelector("[data-hospital-name]");
     title.textContent = name;
-    if (mouHospitalNames.has(name.replace(/\s+/g, ""))) {
-        const badge = document.createElement("span");
-        badge.className = "mou-badge";
-        badge.textContent = "MOU 체결";
-        title.append(badge);
-    }
+    appendMouBadge(title, name);
     const address = value("dutyAddr");
     const hospitalId = value("hpid") || JSON.stringify([name, address]);
     bindHospitalOutreach(card, title, hospitalId, name);
@@ -3757,7 +3769,7 @@ loginForm.addEventListener("submit", async function(event) {
                 }
             }
             mouHospitalNames = new Set(
-                (account.mouHospitalNames ?? []).map(name => name.replace(/\s+/g, ""))
+                (account.mouHospitalNames ?? []).map(normalizeMouHospitalName)
             );
             loginScreen.hidden = true;
             workplaceScreen.hidden = false;

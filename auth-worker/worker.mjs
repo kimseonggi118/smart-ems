@@ -3,9 +3,19 @@ import { connectOutreach, issueOutreachToken } from "./outreach-live.mjs";
 export { OutreachRoom } from "./outreach-live.mjs";
 import { handleHospitalSearch } from "./hospital-search.mjs";
 
-const mouHospitalsByAccount = new Map([
-    ["sg0118.kim", ["아주대학교병원", "한림대학교동탄성심병원"]]
-]);
+const hwaseongGiheungMou = ["아주대학교병원", "한림대학교동탄성심병원"];
+const cheonanOnyangMou = [
+    "순천향대학교병원", "순천향대학교천안병원", "순천향대학교부속천안병원",
+    "단국대학교병원", "단국대학교의과대학부속병원",
+    "천안의료원", "충청남도천안의료원",
+    "아산충무병원", "천안충무병원"
+];
+const mouHospitalsByStation = {
+    hwaseong: hwaseongGiheungMou,
+    giheung: hwaseongGiheungMou,
+    cheonan: cheonanOnyangMou,
+    onyang: cheonanOnyangMou
+};
 
 const encoder = new TextEncoder();
 
@@ -89,7 +99,7 @@ export default {
             station,
             dispatchToken,
             outreachToken: station === "hwaseong" && env.OUTREACH_ROOMS ? await issueOutreachToken(env) : null,
-            mouHospitalNames: mouHospitalsByAccount.get(username) ?? []
+            mouHospitalNames: mouHospitalsByStation[station] ?? []
         }, 200);
     }
 };
