@@ -38,7 +38,8 @@ export async function connectDispatch(request, env) {
         return new Response(null, {status: 401});
     }
     return env.OUTREACH_ROOMS.getByName("integrated-dispatch-v1").fetch("https://outreach.internal/dispatch", {
-        headers: {"X-Station": match[1], "X-Expiry": match[2]}
+        headers: {Upgrade: "websocket", "Sec-WebSocket-Protocol": protocol,
+            "X-Station": match[1], "X-Expiry": match[2]}
     });
 }
 
