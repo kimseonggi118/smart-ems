@@ -286,3 +286,35 @@ body:has(#dispatchBoard:not([hidden])) { padding: 0; }
     .dispatch-footer { margin-top: 5px; }
     .dispatch-footer > .dispatch-card { padding-bottom: 5px; }
 }
+
+.dispatch-brand svg { width: 24px; height: 24px; }
+.dispatch-header-actions #dispatchBack,
+.dispatch-header-actions .dispatch-utility { display: inline-flex; align-items: center; gap: 3px; }
+.dispatch-header-actions #dispatchBack svg { width: 13px; height: 13px; }
+.dispatch-board .dispatch-header-actions .dispatch-utility { border-color: transparent; background: transparent; padding-inline: 3px; }
+.dispatch-utility svg { width: 17px; height: 17px; }
+#dispatchAccount { padding: 10px; border: 1px solid #bed3ea; border-radius: 6px; color: #102844; }
+#dispatchConnection:not(:empty)::before,
+.dispatch-stations .dispatch-tile strong::before {
+    content: "";
+    display: inline-block;
+    width: .48em;
+    height: .48em;
+    margin-inline-end: .35em;
+    border-radius: 50%;
+    background: #8193a8;
+    vertical-align: .12em;
+}
+#dispatchConnection[data-connected="true"]::before { background: #1a8b45; }
+.dispatch-stations .dispatch-tile[data-active="true"] strong::before { background: #237ace; }
+.dispatch-location h3 { display: flex; align-items: center; gap: 4px; }
+.dispatch-location h3 svg, .dispatch-alerts h2 svg { width: 17px; height: 17px; }
+.dispatch-alerts h2 svg { color: #b93240; }
+.dispatch-list-symptom, .dispatch-vitals div > span { display: flex; align-items: center; gap: 4px; }
+.dispatch-vitals div > span { justify-content: center; }
+.dispatch-list-symptom svg, .dispatch-hospital svg, #dispatchAlerts p svg { width: 13px; height: 13px; flex: none; }
+.dispatch-vitals svg { width: 11px; height: 11px; }
+.dispatch-hospital svg, .dispatch-list-symptom svg { color: #315b89; }
+#dispatchAlerts p[data-tone="rejected"] svg { color: #b93240; }
+#dispatchAlerts p[data-tone="confirmed"] svg { color: #19844e; }
+#dispatchAlerts p[data-tone="pending"] svg { color: #a56b17; }

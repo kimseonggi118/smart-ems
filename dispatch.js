@@ -47,7 +47,7 @@ const dispatch = (() => {
         svg.setAttribute("viewBox", "0 0 24 24");
         svg.setAttribute("aria-hidden", "true");
         const use = document.createElementNS(svg.namespaceURI, "use");
-        use.setAttribute("href", "#ems-icon-" + name);
+        use.setAttribute("href", (["records", "pin", "pulse", "heart"].includes(name) ? "#ems-icon-" : "#dispatch-icon-") + name);
         svg.append(use);
         return svg;
     }
@@ -70,14 +70,14 @@ const dispatch = (() => {
         selected = item?.id;
         reset.disabled = !selected || resetPending || socket?.readyState !== WebSocket.OPEN;
         byId("dispatchTotals").replaceChildren(...[
-            ["전체 사업장", Object.keys(stations).length, "station"],
+            ["전체 사업장", Object.keys(stations).length, "building"],
             ["진행 중 출동", incidents.length, "ambulance"],
-            ["병원 섭외 중", incidents.filter(entry => entry.stage === "outreach").length, "medical"],
-            ["이송 중", incidents.filter(entry => entry.stage === "transport").length, "route"],
-            ["지원 요청", incidents.filter(entry => entry.support).length, "phone"]
-        ].map(([label, value, iconName]) => {
+            ["병원 섭외 중", incidents.filter(entry => entry.stage === "outreach").length, "hospital"],
+            ["이송 중", incidents.filter(entry => entry.stage === "transport").length, "stretcher"],
+            ["지원 요청", incidents.filter(entry => entry.support).length, "support", "siren"]
+        ].map(([label, value, iconName, backgroundIcon = iconName]) => {
             const card = node("div", "", "dispatch-tile");
-            card.append(icon(iconName), node("span", label), node("strong", value), icon(iconName));
+            card.append(icon(iconName), node("span", label), node("strong", value), icon(backgroundIcon));
             return card;
         }));
         for (const button of filters) {
@@ -90,8 +90,10 @@ const dispatch = (() => {
             const status = badge(statuses[entry.stage], entry.stage === "transport" ? "confirmed" : "");
             const location = node("span", "", "dispatch-list-location");
             location.append(icon("pin"), node("span", stations[entry.station]));
+            const symptom = node("strong", "", "dispatch-list-symptom");
+            symptom.append(icon("user"), node("span", symptomLabel(entry.symptom)));
             card.append(status, node("time", clock.format(entry.started)),
-                location, node("strong", symptomLabel(entry.symptom), "dispatch-list-symptom"),
+                location, symptom,
                 node("span", entry.support ? "지원 요청" : "", "dispatch-support-label"));
             card.dataset.stage = entry.stage;
             card.dataset.support = String(entry.support);
@@ -104,6 +106,7 @@ const dispatch = (() => {
         });
         byId("dispatchStations").replaceChildren(...summary.map(({name, count}) => {
             const card = node("div", "", "dispatch-tile");
+            card.dataset.active = String(count > 0);
             card.append(node("strong", name), node("small", "출동 " + count + "건"));
             return card;
         }));
@@ -122,7 +125,8 @@ const dispatch = (() => {
         ]).sort((a, b) => b.time - a.time).slice(0, 5);
         byId("dispatchAlerts").replaceChildren(...(alerts.length ? alerts.map(alert => {
             const row = node("p", "");
-            row.append(badge(alert.label, alert.tone), node("span", alert.text), node("time", clock.format(alert.time)));
+            row.dataset.tone = alert.tone;
+            row.append(icon({rejected:"warning", confirmed:"check", pending:"info"}[alert.tone]), badge(alert.label, alert.tone), node("span", alert.text), node("time", clock.format(alert.time)));
             return row;
         }) : [node("p", "표시할 알림이 없습니다.")]));
         const detail = byId("dispatchDetail");
@@ -138,16 +142,18 @@ const dispatch = (() => {
         detail.append(title);
         const v = item?.vitals ?? {};
         const vitals = [
-            ["의식", v.consciousness],
-            ["혈압", v.sbp != null && v.dbp != null ? v.sbp + "/" + v.dbp : null],
-            ["맥박", v.heartRate],
-            ["호흡", v.respRate],
-            ["SpO₂", v.spo2 != null ? v.spo2 + "%" : null]
+            ["의식", v.consciousness, "user"],
+            ["혈압", v.sbp != null && v.dbp != null ? v.sbp + "/" + v.dbp : null, "pulse"],
+            ["맥박", v.heartRate, "heart"],
+            ["호흡", v.respRate, "pulse"],
+            ["SpO₂", v.spo2 != null ? v.spo2 + "%" : null, "pulse"]
         ];
         const vitalGrid = node("div", "", "dispatch-vitals");
-        for (const [label, value] of vitals) {
+        for (const [label, value, iconName] of vitals) {
             const cell = node("div", "");
-            cell.append(node("span", label), node("strong", value ?? "—"));
+            const caption = node("span", "");
+            caption.append(icon(iconName), node("span", label));
+            cell.append(caption, node("strong", value ?? "—"));
             vitalGrid.append(cell);
         }
         const renderSection = (heading, iconName) => {
@@ -162,17 +168,17 @@ const dispatch = (() => {
         const incidentInfo = renderSection("출동 정보", "records");
         incidentInfo.append(node("p", item ? "사업장 · " + stations[item.station] : "사업장 · —"),
             node("p", "주요 증상 · " + (item ? symptomLabel(item.symptom) : "—")));
-        renderSection("환자 정보 요약", "pulse").append(vitalGrid);
-        const outreach = renderSection("병원 섭외 현황", "medical");
+        renderSection("환자 정보 요약", "user").append(vitalGrid);
+        const outreach = renderSection("병원 섭외 현황", "hospital");
         for (const row of [...(item?.hospitals ?? [])].sort((a, b) => b.time - a.time)) {
             const result = node("p", "", "dispatch-hospital");
             const badge = node("span", results[row.result], "dispatch-badge");
             badge.dataset.result = row.result;
-            result.append(node("strong", row.hospital), badge, node("small", [clock.format(row.time), row.reason].filter(Boolean).join(" · ")));
+            result.append(icon("hospital"), node("strong", row.hospital), badge, node("small", [clock.format(row.time), row.reason].filter(Boolean).join(" · ")));
             outreach.append(result);
         }
         if (!item?.hospitals.length) outreach.append(node("p", "저장된 섭외 결과가 없습니다."));
-        const history = renderSection("처리 타임라인", "route");
+        const history = renderSection("처리 타임라인", "clock");
         if (!item?.history.length) history.append(node("p", "표시할 진행 이력이 없습니다."));
         for (const entry of item?.history ?? []) {
             const row = node("p", "", "dispatch-history");
@@ -204,6 +210,7 @@ const dispatch = (() => {
         ws.onopen = () => {
             if (ws !== socket) return;
             connection.textContent = "실시간 연결됨";
+            connection.dataset.connected = "true";
             fieldStatus.textContent = "관제 연결됨";
             publish();
         };
@@ -238,6 +245,7 @@ const dispatch = (() => {
             resetStatus.textContent = "";
             render();
             const expired = Number(token.split(".")[1]) <= Date.now();
+            connection.dataset.connected = "false";
             connection.textContent = fieldStatus.textContent = expired ? "로그인 시간이 만료되었습니다. 다시 로그인해 주세요." : "연결 끊김 · 재연결 중";
             if (!expired) retry = setTimeout(connect, 3000);
         };
