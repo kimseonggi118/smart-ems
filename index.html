@@ -763,7 +763,7 @@
 
     </style>
     <link rel="stylesheet" href="./ems-blue.css?v=41">
-<link rel="stylesheet" href="./dispatch.css?v=5">
+<link rel="stylesheet" href="./dispatch.css?v=6">
 </head>
 
 <script>
@@ -1343,6 +1343,7 @@ if ("serviceWorker" in navigator) {
         <h1>구급 이송 통합 관제 시스템</h1>
         <span id="dispatchConnection" role="status"></span>
         <span id="dispatchResetStatus" role="status"></span>
+        <time id="dispatchClock" aria-label="한국 표준시"></time>
         <div class="dispatch-header-actions">
             <button type="button" id="dispatchReset" aria-label="선택한 출동 리셋" title="선택한 출동 리셋" disabled>
                 <svg class="ems-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-reset"></use></svg>
@@ -1352,7 +1353,7 @@ if ("serviceWorker" in navigator) {
     </header>
     <div id="dispatchTotals" class="dispatch-totals"></div>
     <div class="dispatch-columns">
-        <section class="dispatch-card dispatch-queue"><h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-ambulance"></use></svg>실시간 출동 현황</h2>
+        <section class="dispatch-card dispatch-queue"><h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-ambulance"></use></svg>실시간 출동 현황 <small id="dispatchQueueCount"></small></h2>
             <div class="dispatch-filters" role="group" aria-label="출동 상태 필터">
                 <button type="button" data-dispatch-filter="all" aria-pressed="true">전체</button>
                 <button type="button" data-dispatch-filter="active" aria-pressed="false">현장 활동</button>
@@ -1361,12 +1362,9 @@ if ("serviceWorker" in navigator) {
             </div>
             <div id="dispatchList" class="dispatch-list"></div>
         </section>
-        <section class="dispatch-card dispatch-location"><h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-pin"></use></svg>출동 위치</h2>
-            <div class="dispatch-map">
-                <div id="dispatchMap" class="dispatch-map-points"></div>
-            </div>
-            <small>공유된 GPS 위치의 상대 배치 · 위쪽이 북쪽</small>
-            <h3>사업장별 현황</h3>
+        <section class="dispatch-card dispatch-location" aria-label="중앙 영역 및 사업장 현황">
+            <div class="dispatch-map-space" aria-hidden="true"></div>
+            <h3>사업장 현황</h3>
             <div id="dispatchStations" class="dispatch-stations"></div>
         </section>
         <section class="dispatch-card dispatch-detail-card"><h2><svg class="ems-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ems-icon-records"></use></svg>선택된 출동 상세</h2><div id="dispatchDetail"></div></section>
@@ -1382,7 +1380,7 @@ if ("serviceWorker" in navigator) {
         </section>
     </div>
 </main>
-<script src="./dispatch.js?v=8"></script>
+<script src="./dispatch.js?v=9"></script>
 <script src="./outreach-live.js?v=4"></script>
 <script>
 
@@ -3699,6 +3697,10 @@ document.getElementById("emsResetButton").addEventListener("click", () => {
 ============================== */
 
 const emsClock = document.getElementById("emsClock");
+const dispatchClock = document.getElementById("dispatchClock");
+const dispatchClockFormat = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "medium", hourCycle: "h23"
+});
 const emsClockFormat = new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul",
     hour: "2-digit",
@@ -3709,6 +3711,8 @@ function updateEmsClock() {
     const now = new Date();
     emsClock.textContent = emsClockFormat.format(now);
     emsClock.dateTime = now.toISOString();
+    dispatchClock.textContent = dispatchClockFormat.format(now);
+    dispatchClock.dateTime = emsClock.dateTime;
 }
 updateEmsClock();
 setInterval(updateEmsClock, 1000);

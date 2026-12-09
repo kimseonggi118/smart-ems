@@ -64,6 +64,7 @@ const dispatch = (() => {
 
     function render() {
         incidents.sort((a, b) => Number(b.support) - Number(a.support) || b.updated - a.updated);
+        byId("dispatchQueueCount").textContent = "총 " + incidents.length + "건";
         const shown = filter === "all" ? incidents : incidents.filter(entry => entry.stage === filter);
         const item = shown.find(entry => entry.id === selected) ?? shown[0];
         selected = item?.id;
@@ -113,24 +114,6 @@ const dispatch = (() => {
             return card;
         }));
 
-        const map = byId("dispatchMap");
-        map.replaceChildren();
-        const located = shown.filter(entry => entry.location);
-        if (!located.length) map.append(node("p", "공유된 출동 위치가 없습니다."));
-        else {
-            const xs = located.map(entry => entry.location.lon);
-            const ys = located.map(entry => -entry.location.lat);
-            const minX = Math.min(...xs), minY = Math.min(...ys);
-            const spanX = Math.max(...xs) - minX, spanY = Math.max(...ys) - minY;
-            for (const [index, entry] of located.entries()) {
-                const point = selectButton(entry, "");
-                point.append(icon("pin"), node("span", stations[entry.station]));
-                point.dataset.stage = entry.stage;
-                point.style.left = (spanX ? 18 + 64 * (xs[index] - minX) / spanX : 50) + "%";
-                point.style.top = (spanY ? 16 + 68 * (ys[index] - minY) / spanY : 50) + "%";
-                map.append(point);
-            }
-        }
         const alerts = incidents.flatMap(entry => [
             ...entry.history.filter(event => event.support).slice(-1).filter(() => entry.support)
                 .map(event => ({time:event.time, text:stations[entry.station], label:"지원 요청", tone:"rejected"})),
